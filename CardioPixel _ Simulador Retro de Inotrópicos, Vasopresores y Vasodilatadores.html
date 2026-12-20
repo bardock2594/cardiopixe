@@ -1,0 +1,2724 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CardioPixel | Simulador Retro de Inotrópicos, Vasopresores y Vasodilatadores</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #0b101b;
+      --bg-panel: #131c2e;
+      --bg-screen: #090e17;
+      --border-light: #3b4f78;
+      --border-bright: #6482b8;
+      --text-main: #e6eefc;
+      --text-dim: #8da2c7;
+      --accent-green: #39ff7a;
+      --accent-red: #ff3b5c;
+      --accent-cyan: #38d9ff;
+      --accent-amber: #ffca3a;
+      --accent-purple: #c084fc;
+      --accent-teal: #2dd4bf;
+      --font-pixel: 'Press Start 2P', 'Courier New', monospace;
+      --font-retro: 'VT323', 'Courier New', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 20% 10%, rgba(56, 217, 255, 0.08), transparent 35%),
+        radial-gradient(circle at 80% 90%, rgba(255, 59, 92, 0.08), transparent 35%),
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+      color: var(--text-main);
+      font-family: var(--font-retro);
+      min-height: 100vh;
+      line-height: 1.3;
+      overflow-x: hidden;
+      padding: 12px;
+    }
+
+    .app-shell {
+      max-width: 1090px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Retro Pixel Frame */
+    .pixel-box {
+      background: var(--bg-panel);
+      border: 3px solid var(--border-light);
+      box-shadow:
+        inset 0 0 0 2px #0a0f1a,
+        4px 4px 0 #050810;
+      padding: 14px;
+    }
+
+    .pixel-screen {
+      background: var(--bg-screen);
+      border: 2px solid #263554;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pixel-screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.16) 0px,
+        rgba(0, 0, 0, 0.16) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+    }
+
+    /* Header HUD */
+    .hud-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: var(--accent-red);
+      color: #fff;
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      padding: 7px 9px;
+      box-shadow: 3px 3px 0 #590c1a;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-title {
+      font-family: var(--font-pixel);
+      font-size: clamp(10px, 1.8vw, 14px);
+      color: var(--accent-cyan);
+      text-shadow: 2px 2px 0 #061426;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-sub {
+      font-size: 17px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 16-bit 3D Beveled Arcade Buttons */
+    .retro-btn {
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      padding: 9px 12px 11px;
+      background: linear-gradient(180deg, #94a3b8 0%, #94a3b8 14%, #64748b 14%, #64748b 82%, #334155 82%, #334155 100%);
+      color: #0b101b;
+      border: 3px solid #050810;
+      border-radius: 5px;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 4px 0 #1e293b, 0 6px 0 #050810;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.1s ease;
+      user-select: none;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .retro-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .retro-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 1px 0 #1e293b, 0 3px 0 #050810;
+    }
+
+    .retro-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .retro-btn.btn-cyan {
+      background: linear-gradient(180deg, #7dd3fc 0%, #7dd3fc 14%, #06b6d4 14%, #06b6d4 82%, #0284c7 82%, #0284c7 100%);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 4px 0 #0c4a6e, 0 6px 0 #050810;
+    }
+
+    .retro-btn.btn-green,
+    .retro-btn.active-sfx {
+      background: linear-gradient(180deg, #86efac 0%, #86efac 14%, #22c55e 14%, #22c55e 82%, #15803d 82%, #15803d 100%);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 4px 0 #14532d, 0 6px 0 #050810;
+      color: #052e16;
+    }
+
+    .retro-btn.btn-gold {
+      background: linear-gradient(180deg, #fde047 0%, #fde047 14%, #f59e0b 14%, #f59e0b 82%, #d97706 82%, #d97706 100%);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 4px 0 #92400e, 0 6px 0 #050810;
+      color: #271300;
+    }
+
+    .retro-btn.btn-purple {
+      background: linear-gradient(180deg, #f0abfc 0%, #f0abfc 14%, #c026d3 14%, #c026d3 82%, #a21caf 82%, #a21caf 100%);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 4px 0 #581c87, 0 6px 0 #050810;
+      color: #1e0529;
+    }
+
+    .retro-btn.btn-orange {
+      background: linear-gradient(180deg, #fdba74 0%, #fdba74 14%, #f97316 14%, #f97316 82%, #ea580c 82%, #ea580c 100%);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 4px 0 #7c2d12, 0 6px 0 #050810;
+      color: #2b0d02;
+    }
+
+    .retro-btn.active-mode {
+      box-shadow: 0 0 0 2px #ffffff, 0 2px 0 #1e293b, 0 4px 0 #050810;
+      transform: translateY(1px);
+    }
+
+    /* Clinical Case Banner */
+    .case-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-color: var(--accent-amber);
+    }
+
+    .case-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .case-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .case-tag {
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      padding: 5px 8px;
+      background: var(--accent-amber);
+      color: #1c1000;
+      box-shadow: 2px 2px 0 #050810;
+    }
+
+    .case-domain-pill {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      padding: 4px 7px;
+      border: 2px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      background: rgba(56, 217, 255, 0.1);
+    }
+
+    .score-hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .score-chip {
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      padding: 5px 8px;
+      background: #0a101d;
+      border: 2px solid #2b3f66;
+      color: var(--accent-green);
+    }
+
+    .case-vignette {
+      background: #0a101d;
+      border: 2px solid #2a3c61;
+      padding: 12px 14px;
+      font-size: 20px;
+      line-height: 1.32;
+      color: #f0f5ff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .exam-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .exam-chip {
+      font-size: 17px;
+      padding: 2px 8px;
+      background: #17233b;
+      border: 1px solid #3f5887;
+      color: #ffd166;
+    }
+
+    /* Medication History Strip (Interaction Discernment) */
+    .med-history-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      padding-top: 8px;
+      border-top: 2px dashed #243659;
+    }
+
+    .med-history-label {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: #f0abfc;
+      letter-spacing: 0.4px;
+    }
+
+    .med-chip {
+      font-size: 17px;
+      padding: 2px 8px;
+      background: rgba(192, 38, 211, 0.16);
+      border: 1px solid #c084fc;
+      color: #f5d0fe;
+    }
+
+    /* Feedback Box inside Case Panel */
+    .feedback-box {
+      padding: 12px 14px;
+      border: 3px solid var(--accent-green);
+      background: rgba(20, 83, 45, 0.35);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .feedback-box.show {
+      display: flex;
+    }
+
+    .feedback-box.is-wrong {
+      border-color: var(--accent-red);
+      background: rgba(127, 29, 29, 0.4);
+    }
+
+    .feedback-box.is-partial {
+      border-color: var(--accent-amber);
+      background: rgba(146, 64, 14, 0.38);
+    }
+
+    .feedback-title {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      color: var(--accent-green);
+    }
+
+    .feedback-box.is-wrong .feedback-title {
+      color: #ff7b93;
+    }
+
+    .feedback-box.is-partial .feedback-title {
+      color: var(--accent-amber);
+    }
+
+    .feedback-body {
+      font-size: 19px;
+      color: var(--text-main);
+      line-height: 1.32;
+    }
+
+    .feedback-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    /* Main Stage: Heart + Blood Vessel */
+    .organs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 760px) {
+      .organs-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .organ-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .led-dot {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+      background: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
+    }
+
+    .led-dot.heart-led {
+      background: var(--accent-red);
+      box-shadow: 0 0 8px var(--accent-red);
+      transition: transform 0.08s ease, opacity 0.08s ease;
+    }
+
+    .status-pill {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      padding: 4px 8px;
+      border: 2px solid currentColor;
+      background: rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    /* Heart Stage */
+    .heart-stage {
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 10px;
+    }
+
+    .heart-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 150px;
+      height: 150px;
+    }
+
+    #heartSvg {
+      width: 128px;
+      height: 144px;
+      transform-origin: center center;
+      will-change: transform;
+      filter: drop-shadow(0 0 10px rgba(255, 59, 92, 0.35));
+    }
+
+    .pulse-ring {
+      position: absolute;
+      width: 112px;
+      height: 112px;
+      border: 3px solid var(--accent-red);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .heart-force-tag {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: var(--accent-amber);
+      z-index: 2;
+    }
+
+    .heart-rate-overlay {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      text-align: right;
+      z-index: 2;
+    }
+
+    .big-digit {
+      font-family: var(--font-pixel);
+      font-size: 19px;
+      color: var(--accent-green);
+      text-shadow: 0 0 8px rgba(57, 255, 122, 0.45);
+    }
+
+    .digit-unit {
+      font-size: 16px;
+      color: var(--text-dim);
+      margin-left: 3px;
+    }
+
+    /* ECG Canvas */
+    .ecg-wrap {
+      height: 60px;
+      position: relative;
+    }
+
+    #ecgCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .ecg-label {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: rgba(57, 255, 122, 0.85);
+      background: rgba(7, 13, 20, 0.8);
+      padding: 2px 5px;
+      z-index: 2;
+    }
+
+    /* Vessel Stage */
+    .vessel-stage {
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 10px;
+    }
+
+    #vesselCrossSvg {
+      width: 162px;
+      height: 162px;
+    }
+
+    .vessel-legend {
+      position: absolute;
+      bottom: 6px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 15px;
+      color: var(--text-dim);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .vessel-lumen-overlay {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      text-align: right;
+      z-index: 2;
+    }
+
+    .vessel-ref-tag {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: var(--text-dim);
+      z-index: 2;
+    }
+
+    /* Longitudinal Flow Strip */
+    .flow-wrap {
+      height: 60px;
+      position: relative;
+    }
+
+    #flowCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .flow-label {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: var(--accent-cyan);
+      background: rgba(7, 13, 20, 0.82);
+      padding: 2px 5px;
+      z-index: 2;
+    }
+
+    /* Mini KPI strip under each organ */
+    .organ-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: #0d1524;
+      border: 2px solid #243352;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .stat-label {
+      font-size: 17px;
+      color: var(--text-dim);
+    }
+
+    .stat-val {
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      color: var(--text-main);
+    }
+
+    /* Control Deck */
+    .controls-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-heading {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      color: var(--accent-amber);
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    /* Drug Buttons Grid (3x3 in Case Mode, responsive) */
+    .drugs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .drugs-grid.five-cols {
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    @media (max-width: 820px) {
+      .drugs-grid,
+      .drugs-grid.five-cols {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .drugs-grid,
+      .drugs-grid.five-cols {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .drug-btn {
+      --btn-hi: #94a3b8;
+      --btn-mid: #64748b;
+      --btn-low: #475569;
+      --btn-lip: #1e293b;
+      --btn-ink: #0a0f1a;
+      background: linear-gradient(180deg, var(--btn-hi) 0%, var(--btn-hi) 12%, var(--btn-mid) 12%, var(--btn-mid) 82%, var(--btn-low) 82%, var(--btn-low) 100%);
+      border: 3px solid #050810;
+      border-radius: 6px;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 4px 0 var(--btn-lip), 0 6px 0 #050810;
+      color: var(--btn-ink);
+      padding: 8px 9px 10px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.1s ease;
+    }
+
+    .drug-btn.theme-slate { --btn-hi: #cbd5e1; --btn-mid: #8592a6; --btn-low: #64748b; --btn-lip: #334155; --btn-ink: #0b101b; }
+    .drug-btn.theme-gold { --btn-hi: #fde047; --btn-mid: #f59e0b; --btn-low: #d97706; --btn-lip: #92400e; --btn-ink: #271300; }
+    .drug-btn.theme-green { --btn-hi: #86efac; --btn-mid: #22c55e; --btn-low: #16a34a; --btn-lip: #14532d; --btn-ink: #052e16; }
+    .drug-btn.theme-red { --btn-hi: #fca5a5; --btn-mid: #ef4444; --btn-low: #dc2626; --btn-lip: #7f1d1d; --btn-ink: #240505; }
+    .drug-btn.theme-orange { --btn-hi: #fdba74; --btn-mid: #f97316; --btn-low: #ea580c; --btn-lip: #7c2d12; --btn-ink: #2b0d02; }
+    .drug-btn.theme-purple { --btn-hi: #f0abfc; --btn-mid: #c026d3; --btn-low: #a21caf; --btn-lip: #581c87; --btn-ink: #1e0529; }
+    .drug-btn.theme-cyan { --btn-hi: #7dd3fc; --btn-mid: #06b6d4; --btn-low: #0284c7; --btn-lip: #0c4a6e; --btn-ink: #041d2e; }
+    .drug-btn.theme-teal { --btn-hi: #99f6e4; --btn-mid: #14b8a6; --btn-low: #0d9488; --btn-lip: #115e59; --btn-ink: #042f2e; }
+    .drug-btn.theme-blue { --btn-hi: #93c5fd; --btn-mid: #3b82f6; --btn-low: #2563eb; --btn-lip: #1e3a8a; --btn-ink: #091538; }
+
+    .drug-btn:hover {
+      filter: brightness(1.07);
+    }
+
+    .drug-btn:active {
+      transform: translateY(3px);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 1px 0 var(--btn-lip), 0 3px 0 #050810;
+    }
+
+    .drug-btn.selected {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 3px #ffffff, 0 2px 0 var(--btn-lip), 0 4px 0 #050810;
+      filter: brightness(1.08);
+    }
+
+    .drug-btn-name {
+      font-family: var(--font-pixel);
+      font-size: 8.5px;
+      line-height: 1.35;
+      color: var(--btn-ink);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .drug-btn-tag {
+      font-size: 16px;
+      font-weight: bold;
+      color: rgba(10, 15, 26, 0.85);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .class-dot {
+      width: 8px;
+      height: 8px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Dose Panel */
+    .dose-row {
+      display: grid;
+      grid-template-columns: 1.25fr 1.1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 780px) {
+      .dose-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .dose-control-box {
+      background: #0d1524;
+      border: 2px solid #2a3c61;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dose-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dose-readout {
+      font-family: var(--font-pixel);
+      font-size: 14px;
+      color: var(--accent-cyan);
+    }
+
+    .dose-zone-badge {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      padding: 5px 8px;
+      background: #1b2842;
+      border: 2px solid var(--accent-amber);
+      color: var(--accent-amber);
+    }
+
+    input[type="range"].retro-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 14px;
+      background: #070b13;
+      border: 2px solid #3c5380;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].retro-slider:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    input[type="range"].retro-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 24px;
+      background: var(--accent-amber);
+      border: 2px solid #fff;
+      box-shadow: 2px 2px 0 #000;
+      cursor: pointer;
+    }
+
+    input[type="range"].retro-slider::-moz-range-thumb {
+      width: 22px;
+      height: 24px;
+      background: var(--accent-amber);
+      border: 2px solid #fff;
+      border-radius: 0;
+      box-shadow: 2px 2px 0 #000;
+      cursor: pointer;
+    }
+
+    .dose-presets {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preset-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      padding: 7px 10px 8px;
+      background: linear-gradient(180deg, #94a3b8 0%, #94a3b8 16%, #64748b 16%, #64748b 82%, #475569 82%, #475569 100%);
+      color: #0b101b;
+      border: 2px solid #050810;
+      border-radius: 4px;
+      box-shadow: 0 3px 0 #1e293b, 0 5px 0 #050810;
+      cursor: pointer;
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+    }
+
+    .preset-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .preset-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #1e293b, 0 3px 0 #050810;
+    }
+
+    .preset-btn.active-preset {
+      background: linear-gradient(180deg, #fde047 0%, #fde047 16%, #f59e0b 16%, #f59e0b 82%, #d97706 82%, #d97706 100%);
+      box-shadow: 0 0 0 2px #ffffff, 0 2px 0 #92400e, 0 4px 0 #050810;
+      color: #271300;
+    }
+
+    .preset-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .dose-range-hint {
+      font-size: 16px;
+      color: var(--text-dim);
+    }
+
+    .case-submit-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding-top: 4px;
+    }
+
+    /* Receptors + Signaling Pathway + Clinical Note */
+    .info-box {
+      background: #0d1524;
+      border: 2px solid #2a3c61;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .receptors-list {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+    }
+
+    .receptor-item {
+      background: #080d17;
+      border: 1px solid #243352;
+      padding: 5px 3px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .rec-name {
+      font-family: var(--font-pixel);
+      font-size: 7.5px;
+      color: var(--text-dim);
+    }
+
+    .rec-bars {
+      display: flex;
+      gap: 2px;
+      height: 11px;
+      align-items: flex-end;
+    }
+
+    .rec-seg {
+      width: 5px;
+      height: 11px;
+      background: #1c2840;
+    }
+
+    .rec-seg.on-alpha { background: var(--accent-red); }
+    .rec-seg.on-beta1 { background: var(--accent-amber); }
+    .rec-seg.on-beta2 { background: var(--accent-cyan); }
+    .rec-seg.on-d1 { background: var(--accent-green); }
+    .rec-seg.on-other { background: var(--accent-purple); }
+    .rec-seg.on-no { background: var(--accent-teal); }
+
+    .pathway-box {
+      background: #080d17;
+      border: 1px solid #2c436b;
+      padding: 6px 9px;
+      font-size: 17px;
+      color: var(--accent-teal);
+    }
+
+    .pathway-box strong {
+      color: var(--accent-amber);
+      font-weight: normal;
+    }
+
+    .clinical-note {
+      font-size: 18px;
+      color: var(--text-main);
+      line-height: 1.3;
+      border-top: 2px dashed #243352;
+      padding-top: 7px;
+    }
+
+    .clinical-note strong {
+      color: var(--accent-amber);
+      font-weight: normal;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 16px;
+      color: var(--text-dim);
+      padding-bottom: 6px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Retro Arcade HUD -->
+    <header class="pixel-box hud-header">
+      <div class="brand">
+        <div class="brand-badge">8-BIT ICU</div>
+        <div>
+          <div class="brand-title">CARDIOPIXEL: INOTRÓPICOS, VASOPRESORES &amp; VASODILATADORES</div>
+          <div class="brand-sub">Analiza el cuadro clínico y los antecedentes farmacológicos para elegir sin interacciones peligrosas</div>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" id="modeCaseBtn" class="retro-btn btn-gold active-mode">CASO CLÍNICO</button>
+        <button type="button" id="modeFreeBtn" class="retro-btn btn-purple">MODO LIBRE</button>
+        <button type="button" id="sfxBtn" class="retro-btn btn-cyan" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="1" y="4" width="2" height="4" fill="currentColor"/>
+            <rect x="3" y="3" width="1" height="6" fill="currentColor"/>
+            <rect x="4" y="2" width="1" height="8" fill="currentColor"/>
+            <rect x="5" y="1" width="1" height="10" fill="currentColor"/>
+            <rect x="7" y="4" width="1" height="4" fill="currentColor"/>
+            <rect x="9" y="3" width="1" height="6" fill="currentColor"/>
+            <rect x="11" y="2" width="1" height="8" fill="currentColor"/>
+          </svg>
+          <span id="sfxLabel">SFX: OFF</span>
+        </button>
+        <button type="button" id="resetBtn" class="retro-btn">RESET</button>
+      </div>
+    </header>
+
+    <!-- Clinical Case Mission Panel (Default Start View) -->
+    <section id="casePanel" class="pixel-box case-panel" aria-label="Caso clínico actual">
+      <div class="case-header-row">
+        <div class="case-title-group">
+          <span id="caseNumberTag" class="case-tag">CASO #1</span>
+          <span id="caseDomainPill" class="case-domain-pill">VASCULAR</span>
+        </div>
+        <div class="score-hud">
+          <span id="scoreChip" class="score-chip">PTS: 0</span>
+          <span id="streakChip" class="score-chip" style="color: var(--accent-amber);">RACHA: 0</span>
+          <button type="button" id="nextCaseTopBtn" class="retro-btn btn-cyan">NUEVO CASO</button>
+        </div>
+      </div>
+
+      <div class="case-vignette">
+        <div id="caseText"></div>
+        <div id="examChips" class="exam-chips"></div>
+        <div class="med-history-bar">
+          <span class="med-history-label">ANTECEDENTES FARMACOLÓGICOS:</span>
+          <div id="medHistoryChips" class="exam-chips"></div>
+        </div>
+      </div>
+
+      <div id="feedbackBox" class="feedback-box" role="status" aria-live="polite">
+        <div id="feedbackTitle" class="feedback-title"></div>
+        <div id="feedbackBody" class="feedback-body"></div>
+        <div class="feedback-actions">
+          <button type="button" id="retryCaseBtn" class="retro-btn btn-orange">REINTENTAR CASO</button>
+          <button type="button" id="nextCaseBtn" class="retro-btn btn-green">SIGUIENTE CASO AL AZAR</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Organ Monitors -->
+    <main class="organs-grid">
+      <!-- HEART MONITOR -->
+      <section class="pixel-box organ-panel" aria-label="Monitor cardíaco">
+        <div class="panel-title-row">
+          <div class="panel-title">
+            <span id="heartLed" class="led-dot heart-led"></span>
+            CORAZÓN (LATIDO Y FC)
+          </div>
+          <span id="heartStatusPill" class="status-pill" style="color: var(--accent-green);">RITMO SINUSAL</span>
+        </div>
+
+        <div class="pixel-screen heart-stage">
+          <div id="heartForceTag" class="heart-force-tag">INOTROPISMO: NORMAL</div>
+          <div class="heart-rate-overlay">
+            <span id="hrBigVal" class="big-digit">72</span><span class="digit-unit">LPM</span>
+          </div>
+
+          <div class="heart-wrap">
+            <div id="pulseRing" class="pulse-ring"></div>
+            <!-- Anatomical 16-bit Pixel-Art Heart SVG -->
+            <svg id="heartSvg" viewBox="0 0 22 26" shape-rendering="crispEdges" role="img" aria-label="Corazón anatómico animado pixel art">
+              <rect x="4" y="0" width="3" height="1" fill="#181b26" />
+              <rect x="9" y="0" width="5" height="1" fill="#181b26" />
+              <rect x="4" y="1" width="1" height="4" fill="#181b26" />
+              <rect x="7" y="1" width="1" height="2" fill="#181b26" />
+              <rect x="8" y="2" width="2" height="1" fill="#181b26" />
+              <rect x="14" y="1" width="1" height="3" fill="#181b26" />
+              <rect x="3" y="5" width="1" height="3" fill="#181b26" />
+              <rect x="15" y="4" width="1" height="2" fill="#181b26" />
+              <rect x="16" y="6" width="1" height="3" fill="#181b26" />
+              <rect x="2" y="8" width="1" height="2" fill="#181b26" />
+              <rect x="1" y="10" width="1" height="7" fill="#181b26" />
+              <rect x="17" y="9" width="1" height="2" fill="#181b26" />
+              <rect x="18" y="11" width="1" height="7" fill="#181b26" />
+              <rect x="2" y="17" width="1" height="3" fill="#181b26" />
+              <rect x="17" y="18" width="1" height="3" fill="#181b26" />
+              <rect x="3" y="20" width="1" height="2" fill="#181b26" />
+              <rect x="16" y="21" width="1" height="2" fill="#181b26" />
+              <rect x="4" y="22" width="2" height="1" fill="#181b26" />
+              <rect x="15" y="23" width="1" height="1" fill="#181b26" />
+              <rect x="6" y="23" width="2" height="1" fill="#181b26" />
+              <rect x="13" y="24" width="2" height="1" fill="#181b26" />
+              <rect x="8" y="24" width="2" height="1" fill="#181b26" />
+              <rect x="10" y="25" width="4" height="1" fill="#181b26" />
+
+              <rect x="5" y="1" width="2" height="5" fill="#4b6496" />
+              <rect x="4" y="5" width="5" height="2" fill="#3a4f7a" />
+              <rect x="5" y="2" width="1" height="3" fill="#89b4fa" />
+              <rect x="7" y="3" width="3" height="2" fill="#5c7ab5" />
+              <rect x="4" y="6" width="3" height="1" fill="#2c3c5e" />
+
+              <rect x="10" y="1" width="4" height="4" fill="#8c1421" />
+              <rect x="11" y="1" width="2" height="3" fill="#bd1e30" />
+              <rect x="10" y="3" width="3" height="3" fill="#d94452" />
+              <rect x="13" y="4" width="2" height="3" fill="#700d18" />
+
+              <rect x="3" y="8" width="14" height="9" fill="#c92a3e" />
+              <rect x="2" y="10" width="16" height="7" fill="#b81d31" />
+              <rect x="3" y="17" width="14" height="3" fill="#871120" />
+              <rect x="4" y="20" width="12" height="2" fill="#630b16" />
+              <rect x="6" y="22" width="9" height="1" fill="#4d0811" />
+              <rect x="8" y="23" width="6" height="1" fill="#3d060d" />
+              <rect x="10" y="24" width="3" height="1" fill="#33050a" />
+
+              <rect x="11" y="7" width="5" height="3" fill="#3a4f7a" />
+              <rect x="12" y="7" width="3" height="2" fill="#6888c7" />
+              <rect x="12" y="8" width="2" height="1" fill="#a6c8ff" />
+
+              <rect x="4" y="7" width="6" height="3" fill="#e86f70" />
+              <rect x="3" y="9" width="5" height="4" fill="#f7a08b" />
+              <rect x="3" y="10" width="3" height="2" fill="#ffd2b8" />
+              <rect x="7" y="6" width="3" height="5" fill="#f28b82" />
+              <rect x="7" y="10" width="5" height="6" fill="#f7a08b" />
+              <rect x="8" y="11" width="3" height="3" fill="#ffe1cc" />
+              <rect x="9" y="12" width="1" height="1" fill="#ffffff" />
+              <rect x="6" y="14" width="4" height="4" fill="#e05c65" />
+              <rect x="7" y="16" width="2" height="3" fill="#c92a3e" />
+
+              <rect x="6" y="10" width="1" height="3" fill="#630b16" />
+              <rect x="5" y="13" width="1" height="4" fill="#700d18" />
+              <rect x="11" y="10" width="1" height="4" fill="#700d18" />
+
+              <rect x="13" y="10" width="5" height="7" fill="#7a0e1d" />
+              <rect x="14" y="12" width="4" height="6" fill="#590914" />
+              <rect x="12" y="17" width="5" height="4" fill="#470710" />
+              <rect x="15" y="18" width="2" height="2" fill="#9333ea" />
+              <rect x="14" y="20" width="2" height="2" fill="#a855f7" />
+              <rect x="12" y="22" width="3" height="1" fill="#9333ea" />
+              <rect x="10" y="23" width="2" height="1" fill="#7e22ce" />
+
+              <rect x="14" y="11" width="1" height="1" fill="#e85d75" />
+              <rect x="4" y="15" width="1" height="2" fill="#e85d75" />
+
+              <g id="inotropySparks" opacity="0">
+                <rect x="0" y="6" width="1" height="2" fill="#fde047" />
+                <rect x="20" y="7" width="1" height="2" fill="#fde047" />
+                <rect x="0" y="16" width="1" height="2" fill="#fde047" />
+                <rect x="20" y="16" width="1" height="2" fill="#fde047" />
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="pixel-screen ecg-wrap">
+          <div class="ecg-label">ECG DERIV. II</div>
+          <canvas id="ecgCanvas"></canvas>
+        </div>
+
+        <div class="organ-stats">
+          <div class="stat-card">
+            <span class="stat-label">Frecuencia (FC)</span>
+            <span id="statHr" class="stat-val">72 lpm</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Contractilidad</span>
+            <span id="statIno" class="stat-val">100%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- BLOOD VESSEL MONITOR -->
+      <section class="pixel-box organ-panel" aria-label="Monitor de vaso sanguíneo">
+        <div class="panel-title-row">
+          <div class="panel-title">
+            <span class="led-dot" style="background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan);"></span>
+            VASO SANGUÍNEO (CALIBRE)
+          </div>
+          <span id="vesselStatusPill" class="status-pill" style="color: var(--accent-cyan);">CALIBRE NORMAL</span>
+        </div>
+
+        <div class="pixel-screen vessel-stage">
+          <div class="vessel-ref-tag">CORTE TRANSVERSAL</div>
+          <div class="vessel-lumen-overlay">
+            <span id="lumenBigVal" class="big-digit" style="color: var(--accent-cyan);">100%</span>
+            <div style="font-size: 14px; color: var(--text-dim);">LUZ VASCULAR</div>
+          </div>
+
+          <svg id="vesselCrossSvg" viewBox="0 0 180 180" role="img" aria-label="Corte transversal de vaso sanguíneo">
+            <circle id="vAdventitia" cx="90" cy="90" r="74" fill="#3a2138" stroke="#7d4a6e" stroke-width="4" />
+            <circle id="vMedia" cx="90" cy="90" r="64" fill="#b8445c" stroke="#e06c82" stroke-width="3" />
+            <circle id="vEndo" cx="90" cy="90" r="44" fill="#5e1224" stroke="#ff8fa3" stroke-width="2" />
+            <circle id="vLumen" cx="90" cy="90" r="40" fill="#2a0710" />
+            <circle cx="90" cy="90" r="40" fill="none" stroke="#38d9ff" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6" />
+            <g id="lumenCells">
+              <rect x="82" y="82" width="6" height="6" fill="#ff3b5c" />
+              <rect x="94" y="88" width="6" height="6" fill="#ff5c77" />
+              <rect x="84" y="96" width="6" height="6" fill="#e6294a" />
+              <rect x="93" y="77" width="5" height="5" fill="#ff3b5c" />
+            </g>
+            <line id="lumenMeasureLine" x1="50" y1="90" x2="130" y2="90" stroke="#ffca3a" stroke-width="2" stroke-dasharray="3 2" />
+            <rect id="lumenTickL" x="49" y="85" width="3" height="10" fill="#ffca3a" />
+            <rect id="lumenTickR" x="128" y="85" width="3" height="10" fill="#ffca3a" />
+          </svg>
+
+          <div class="vessel-legend">
+            <span>Pared muscular</span>
+            <span style="color: var(--accent-cyan);">--- Ref. 100%</span>
+          </div>
+        </div>
+
+        <div class="pixel-screen flow-wrap">
+          <div class="flow-label">FLUJO LONGITUDINAL (RVS)</div>
+          <canvas id="flowCanvas"></canvas>
+        </div>
+
+        <div class="organ-stats">
+          <div class="stat-card">
+            <span class="stat-label">Calibre de luz</span>
+            <span id="statLumen" class="stat-val">100%</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">PAM estimada</span>
+            <span id="statMap" class="stat-val">85 mmHg</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Control Deck -->
+    <section class="pixel-box controls-section" aria-label="Controles de fármaco y dosis">
+      <div>
+        <div id="drugSectionTitle" class="section-heading">1. ELIGE EL FÁRMACO (9 AGENTES DE CARDIOPIXEL)</div>
+        <div id="drugsGrid" class="drugs-grid"></div>
+      </div>
+
+      <div class="dose-row">
+        <!-- Dose Control -->
+        <div class="dose-control-box">
+          <div class="section-heading" style="margin-bottom: 0;">2. AJUSTA LA DOSIS (EFECTO DOSIS-DEPENDIENTE)</div>
+          <div class="dose-top">
+            <div id="doseReadout" class="dose-readout">Selecciona un fármaco</div>
+            <div id="doseZoneBadge" class="dose-zone-badge">EN ESPERA</div>
+          </div>
+
+          <input type="range" id="doseSlider" class="retro-slider" min="0" max="20" step="0.5" value="0" aria-label="Selector de dosis del fármaco" />
+
+          <div class="dose-presets">
+            <div class="preset-group">
+              <button type="button" class="preset-btn" data-preset="low">BAJA</button>
+              <button type="button" class="preset-btn" data-preset="mid">MEDIA</button>
+              <button type="button" class="preset-btn" data-preset="high">ALTA</button>
+            </div>
+            <div id="doseRangeHint" class="dose-range-hint">Rango clínico: —</div>
+          </div>
+
+          <div id="caseSubmitBar" class="case-submit-bar">
+            <button type="button" id="applyTreatmentBtn" class="retro-btn btn-green" style="flex: 1;">APLICAR TRATAMIENTO AL PACIENTE</button>
+          </div>
+        </div>
+
+        <!-- Receptors + Intracellular Signaling + Note -->
+        <div class="info-box">
+          <div id="infoBoxTitle" class="section-heading" style="margin-bottom: 0;">3. RECEPTORES Y VÍA INTRACELULAR</div>
+          <div id="receptorsList" class="receptors-list"></div>
+          <div id="pathwayBox" class="pathway-box"><strong>Vía:</strong> Selecciona un fármaco para ver señalización intracelular.</div>
+          <div id="clinicalNote" class="clinical-note"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      CardioPixel · Simulador docente de farmacología cardiovascular (Inotrópicos, Vasopresores y Vasodilatadores) · Valores orientativos
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 9 CardioPixel Drugs + Basal (grounded in NCBI Bookshelf / StatPearls & user's CardioPixel table)
+      const DRUGS = [
+        {
+          id: 'basal',
+          name: 'BASAL',
+          category: 'Sin fármaco',
+          theme: 'theme-slate',
+          dotColor: '#1e293b',
+          unit: 'µg/kg/min',
+          min: 0,
+          max: 0,
+          step: 1,
+          defaultDose: 0,
+          presets: { low: 0, mid: 0, high: 0 },
+          rangeText: 'Sin infusión activa',
+          evaluate: () => ({
+            hr: 72,
+            contractility: 100,
+            lumenPct: 100,
+            map: 85,
+            receptors: { a1: 0, b1: 0, b2: 0, d1: 0, v1: 0, pdeNo: 0 },
+            pdeNoLabel: 'PDE/NO',
+            pathway: 'Equilibrio autonómico basal (tono simpático y parasimpático normal).',
+            zone: 'ESTADO BASAL',
+            note: '<strong>Fisiología normal:</strong> FC ~72 lpm, contractilidad basal y calibre vascular en equilibrio.'
+          })
+        },
+        {
+          id: 'dobutamina',
+          name: 'DOBUTAMINA',
+          category: 'Inotrópico β₁',
+          theme: 'theme-gold',
+          dotColor: '#78350f',
+          unit: 'µg/kg/min',
+          min: 2,
+          max: 20,
+          step: 0.5,
+          defaultDose: 7.5,
+          presets: { low: 3, mid: 8, high: 17 },
+          rangeText: 'Rango: 2 – 20 µg/kg/min',
+          evaluate: (d) => {
+            if (d <= 5) {
+              const p = (d - 2) / 3;
+              return {
+                hr: Math.round(80 + p * 14),
+                contractility: Math.round(120 + p * 18),
+                lumenPct: Math.round(106 + p * 8),
+                map: Math.round(84 + p * 2),
+                receptors: { a1: 0, b1: 2, b2: 2, d1: 0, v1: 0, pdeNo: 0 },
+                pdeNoLabel: 'PDE/NO',
+                pathway: 'β₁ (Gs → ↑AMPc → ↑Ca²⁺) + β₂ (Gs → ↑AMPc: vasodilatación leve)',
+                zone: 'BAJA 2–5 (β₁ leve / β₂)',
+                note: '<strong>Dobutamina baja (2–5):</strong> Inotropismo positivo moderado y ligera vasodilatación periférica (↓ RVS).'
+              };
+            } else if (d <= 10) {
+              const p = (d - 5) / 5;
+              return {
+                hr: Math.round(94 + p * 18),
+                contractility: Math.round(138 + p * 20),
+                lumenPct: Math.round(114 + p * 8),
+                map: Math.round(86 - p * 2),
+                receptors: { a1: 1, b1: 3, b2: 2, d1: 0, v1: 0, pdeNo: 0 },
+                pdeNoLabel: 'PDE/NO',
+                pathway: 'β₁ predominante (Gs → ↑AMPc → ↑Ca²⁺) >> β₂ > α₁',
+                zone: 'MEDIA 5–10 (Inotrópico β₁)',
+                note: '<strong>Rango inotrópico habitual (5–10):</strong> Contractilidad ↑↑, gasto cardíaco ↑ y vasodilatación leve por β₂.'
+              };
+            } else {
+              const p = (d - 10) / 10;
+              return {
+                hr: Math.round(112 + p * 30),
+                contractility: Math.round(158 + p * 14),
+                lumenPct: Math.round(120 - p * 10),
+                map: Math.round(84 + p * 4),
+                receptors: { a1: 1, b1: 4, b2: 2, d1: 0, v1: 0, pdeNo: 0 },
+                pdeNoLabel: 'PDE/NO',
+                pathway: 'β₁ intenso (Gs → ↑AMPc → ↑Ca²⁺: riesgo de taquiarritmias)',
+                zone: 'ALTA >10 (↑↑ FC / Arritmias)',
+                note: '<strong>Dobutamina alta (&gt;10):</strong> Taquicardia marcada y mayor consumo miocárdico de O₂; riesgo de arritmias.'
+              };
+            }
+          }
+        },
+        {
+          id: 'dopamina',
+          name: 'DOPAMINA',
+          category: 'Dosis-depend.',
+          theme: 'theme-green',
+          dotColor: '#052e16',
+          unit: 'µg/kg/min',
+          min: 1,
+          max: 20,
+          step: 0.5,
+          defaultDose: 7.5,
+          presets: { low: 2.5, mid: 7.5, high: 16 },
+          rangeText: 'Rango: 1 – 20 µg/kg/min',
+          evaluate: (d) => {
+            if (d <= 4) {
+              const p = (d - 1) / 3;
+              return {
+                hr: Math.round(74 + p * 8),
+                contractility: Math.round(102 + p * 8),
+                lumenPct: Math.round(108 + p * 7),
+                map: Math.round(83 - p * 2),
+                receptors: { a1: 0, b1: 1, b2: 0, d1: 4, v1: 0, pdeNo: 0 },
+                pdeNoLabel: 'PDE/NO',
+                pathway: 'D₁ (Gs → ↑AMPc: vasodilatación renal y esplácnica)',
+                zone: 'BAJA 1–4: RECEPTOR D₁',
+                note: '<strong>Dosis dopaminérgica (1–4):</strong> Vasodilatación regional mediada por D₁ sin efecto vasopresor.'
+              };
+            } else if (d <= 10) {
+              const p = (d - 4) / 6;
+              return {
+                hr: Math.round(86 + p * 30),
+                contractility: Math.round(120 + p * 28),
+                lumenPct: Math.round(104 - p * 14),
+                map: Math.round(85 + p * 11),
+                receptors: { a1: 1, b1: 4, b2: 0, d1: 2, v1: 0, pdeNo: 0 },
+                pdeNoLabel: 'PDE/NO',
+                pathway: 'β₁ (Gs → ↑AMPc → ↑Ca²⁺: inotropismo y cronotropismo)',
+                zone: 'MEDIA 5–10: PREDOMINIO β₁',
+                note: '<strong>Dosis inotrópica (5–10):</strong> Predomina β₁ aumentando contractilidad, FC y gasto cardíaco.'
+              };
+            } else {
+              const p = (d - 10) / 10;
+              return {
+                hr: Math.round(116 + p * 22),
+                contractility: Math.round(142 - p * 4),
+                lumenPct: Math.round(84 - p * 26),
+                map: Math.round(98 + p * 20),
+                receptors: { a1: 4, b1: 3, b2: 0, d1: 1, v1: 0, pdeNo: 0 },
+                pdeNoLabel: 'PDE/NO',
+                pathway: 'α₁ (Gq → ↑IP₃ → ↑Ca²⁺: vasoconstricción) + β₁',
+                zone: 'ALTA >10: PREDOMINIO α₁',
+                note: '<strong>Dosis vasopresora (&gt;10):</strong> Fuerte vasoconstricción α₁ con taquicardia y riesgo de arritmias.'
+              };
+            }
+          }
+        },
+        {
+          id: 'adrenalina',
+          name: 'ADRENALINA',
+          category: 'α₁/α₂/β₁/β₂',
+          theme: 'theme-orange',
+          dotColor: '#431407',
+          unit: 'µg/kg/min',
+          min: 0.01,
+          max: 0.5,
+          step: 0.01,
+          defaultDose: 0.1,
+          presets: { low: 0.03, mid: 0.12, high: 0.38 },
+          rangeText: 'Rango: 0.01 – 0.5 µg/kg/min',
+          evaluate: (d) => {
+            if (d <= 0.05) {
+              const p = (d - 0.01) / 0.04;
+              return {
+                hr: Math.round(94 + p * 20),
+                contractility: Math.round(132 + p * 18),
+                lumenPct: Math.round(108 + p * 8),
+                map: Math.round(86 + p * 4),
+                receptors: { a1: 1, b1: 3, b2: 3, d1: 0, v1: 0, pdeNo: 0 },
+                pdeNoLabel: 'PDE/NO',
+                pathway: 'β₁/β₂ (Gs → ↑AMPc: ↑↑FC, ↑↑inotropismo, bronco/vasodilatación)',
+                zone: 'BAJA: PREDOMINIO β₁ / β₂',
+                note: '<strong>Adrenalina baja (0.01–0.05):</strong> Predomina β₁ y β₂: aumenta FC y contractilidad con vasodilatación periférica leve.'
+              };
+            } else if (d <= 0.15) {
+              const p = (d - 0.05) / 0.10;
+              return {
+                hr: Math.round(114 + p * 20),
+                contractility: Math.round(150 + p * 16),
+                lumenPct: Math.round(96 - p * 18),
+                map: Math.round(94 + p * 14),
+                receptors: { a1: 3, b1: 4, b2: 2, d1: 0, v1: 0, pdeNo: 0 },
+                pdeNoLabel: 'PDE/NO',
+                pathway: 'α₁ (Gq → ↑IP₃ → ↑Ca²⁺) + β₁/β₂ (Gs → ↑AMPc)',
+                zone: 'MEDIA: MIXTO α₁ + β₁/β₂',
+                note: '<strong>Adrenalina media (0.06–0.15):</strong> Combina potente estímulo cardíaco β₁, broncodilatación β₂ y vasoconstricción α₁.'
+              };
+            } else {
+              const p = (d - 0.15) / 0.35;
+              return {
+                hr: Math.round(134 + p * 22),
+                contractility: Math.round(166 + p * 14),
+                lumenPct: Math.round(76 - p * 24),
+                map: Math.round(108 + p * 20),
+                receptors: { a1: 4, b1: 4, b2: 1, d1: 0, v1: 0, pdeNo: 0 },
+                pdeNoLabel: 'PDE/NO',
+                pathway: 'α₁/α₂ intenso (Gq → ↑Ca²⁺) + β₁ máximo (Gs → ↑AMPc)',
+                zone: 'ALTA: POTENTE α₁ + β₁',
+                note: '<strong>Adrenalina alta (&gt;0.15):</strong> Vasoconstricción α₁ severa junto a taquicardia e inotropismo máximos.'
+              };
+            }
+          }
+        },
+        {
+          id: 'noradrenalina',
+          name: 'NORADRENALINA',
+          category: 'Vasopresor α₁>β₁',
+          theme: 'theme-red',
+          dotColor: '#450a0a',
+          unit: 'µg/kg/min',
+          min: 0.05,
+          max: 1.0,
+          step: 0.05,
+          defaultDose: 0.25,
+          presets: { low: 0.1, mid: 0.35, high: 0.85 },
+          rangeText: 'Rango: 0.05 – 1.0 µg/kg/min',
+          evaluate: (d) => {
+            const p = (d - 0.05) / 0.95;
+            const zone = d <= 0.15 ? 'DOSIS BAJA (α₁ moderado)' : d <= 0.5 ? 'DOSIS MEDIA (α₁ fuerte)' : 'DOSIS ALTA (α₁ máximo)';
+            return {
+              hr: Math.round(72 - p * 6),
+              contractility: Math.round(112 + p * 14),
+              lumenPct: Math.round(80 - p * 30),
+              map: Math.round(94 + p * 28),
+              receptors: { a1: Math.min(4, Math.ceil(2 + p * 2)), b1: 2, b2: 0, d1: 0, v1: 0, pdeNo: 0 },
+              pdeNoLabel: 'PDE/NO',
+              pathway: 'α₁ predominante (Gq → ↑IP₃ → ↑Ca²⁺) + β₁ (Gs → ↑AMPc)',
+              zone,
+              note: '<strong>Vasopresor α₁/α₂ &gt; β₁:</strong> Eleva fuertemente RVS y PAM con aumento moderado de contractilidad; FC ↔/↓ por barorreflejo.'
+            };
+          }
+        },
+        {
+          id: 'milrinona',
+          name: 'MILRINONA',
+          category: 'Inhib. PDE3',
+          theme: 'theme-cyan',
+          dotColor: '#082f49',
+          unit: 'µg/kg/min',
+          min: 0.25,
+          max: 0.75,
+          step: 0.05,
+          defaultDose: 0.5,
+          presets: { low: 0.25, mid: 0.5, high: 0.75 },
+          rangeText: 'Rango: 0.25 – 0.75 µg/kg/min',
+          evaluate: (d) => {
+            const p = (d - 0.25) / 0.5;
+            const zone = d <= 0.35 ? 'DOSIS BAJA (PDE3)' : d <= 0.55 ? 'DOSIS MEDIA (Inodilat.)' : 'DOSIS ALTA (↓↓ RVS)';
+            return {
+              hr: Math.round(80 + p * 14),
+              contractility: Math.round(130 + p * 26),
+              lumenPct: Math.round(120 + p * 22),
+              map: Math.round(82 - p * 8),
+              receptors: { a1: 0, b1: 0, b2: 0, d1: 0, v1: 0, pdeNo: Math.min(4, Math.ceil(2 + p * 2)) },
+              pdeNoLabel: 'PDE3',
+              pathway: 'Inhibición PDE3 → ↑AMPc (independiente de receptores β)',
+              zone,
+              note: '<strong>Inodilatador (Inhib. PDE3):</strong> Inotropismo y lusitropismo positivos (↑↑) con vasodilatación arterial y venosa (↓↓ RVS).'
+            };
+          }
+        },
+        {
+          id: 'fenilefrina',
+          name: 'FENILEFRINA',
+          category: 'α₁ Selectivo',
+          theme: 'theme-red',
+          dotColor: '#450a0a',
+          unit: 'µg/kg/min',
+          min: 0.25,
+          max: 5.0,
+          step: 0.25,
+          defaultDose: 1.5,
+          presets: { low: 0.5, mid: 2.0, high: 4.5 },
+          rangeText: 'Rango: 0.25 – 5.0 µg/kg/min',
+          evaluate: (d) => {
+            const p = (d - 0.25) / 4.75;
+            const zone = d <= 1.25 ? 'DOSIS BAJA (α₁ puro)' : d <= 3.0 ? 'DOSIS MEDIA (α₁ puro)' : 'DOSIS ALTA (α₁ severo)';
+            return {
+              hr: Math.round(65 - p * 14),
+              contractility: 100,
+              lumenPct: Math.round(80 - p * 28),
+              map: Math.round(92 + p * 26),
+              receptors: { a1: Math.min(4, Math.ceil(2 + p * 2)), b1: 0, b2: 0, d1: 0, v1: 0, pdeNo: 0 },
+              pdeNoLabel: 'PDE/NO',
+              pathway: 'α₁ selectivo (Gq → ↑IP₃ → ↑Ca²⁺: vasoconstricción pura)',
+              zone,
+              note: '<strong>Agonista α₁ puro:</strong> RVS ↑↑ y PAM ↑ sin efecto inotrópico directo; induce <strong>bradicardia refleja</strong> por barorreflejo.'
+            };
+          }
+        },
+        {
+          id: 'vasopresina',
+          name: 'VASOPRESINA',
+          category: 'Agonista V₁a/V₂',
+          theme: 'theme-purple',
+          dotColor: '#3b0764',
+          unit: 'U/min',
+          min: 0.01,
+          max: 0.04,
+          step: 0.005,
+          defaultDose: 0.03,
+          presets: { low: 0.01, mid: 0.03, high: 0.04 },
+          rangeText: 'Rango: 0.01 – 0.04 U/min',
+          evaluate: (d) => {
+            const p = (d - 0.01) / 0.03;
+            const zone = d <= 0.015 ? 'DOSIS BAJA (V₁a)' : d <= 0.03 ? 'DOSIS ESTÁNDAR (0.03)' : 'DOSIS MÁXIMA (0.04)';
+            return {
+              hr: Math.round(71 - p * 5),
+              contractility: 100,
+              lumenPct: Math.round(78 - p * 24),
+              map: Math.round(92 + p * 18),
+              receptors: { a1: 0, b1: 0, b2: 0, d1: 0, v1: Math.min(4, Math.ceil(2 + p * 2)), pdeNo: 0 },
+              pdeNoLabel: 'PDE/NO',
+              pathway: 'V₁a (Gq → ↑IP₃ → ↑Ca²⁺: vasoconstricción) + V₂ (Gs → ↑AMPc → AQP2)',
+              zone,
+              note: '<strong>Vasopresor no adrenérgico (V₁a/V₂):</strong> RVS ↑↑ sin estimular receptores β cardíacos (FC ↔/↓ refleja).'
+            };
+          }
+        },
+        {
+          id: 'nitroglicerina',
+          name: 'NITROGLICERINA',
+          category: 'Vasodilat. NO',
+          theme: 'theme-teal',
+          dotColor: '#042f2e',
+          unit: 'µg/min',
+          min: 5,
+          max: 200,
+          step: 5,
+          defaultDose: 40,
+          presets: { low: 15, mid: 50, high: 150 },
+          rangeText: 'Rango: 5 – 200 µg/min',
+          evaluate: (d) => {
+            if (d <= 60) {
+              const p = (d - 5) / 55;
+              return {
+                hr: Math.round(74 + p * 8),
+                contractility: 100,
+                lumenPct: Math.round(112 + p * 12),
+                map: Math.round(82 - p * 6),
+                receptors: { a1: 0, b1: 0, b2: 0, d1: 0, v1: 0, pdeNo: 2 },
+                pdeNoLabel: 'NO/GMPc',
+                pathway: 'NO → Guanilato ciclasa soluble → ↑GMPc (venodilatación / ↓ precarga)',
+                zone: 'BAJA-MEDIA: VENODILATACIÓN',
+                note: '<strong>Nitroglicerina (5–60 µg/min):</strong> Vasodilatación predominantemente venosa (↓↓ precarga) y coronaria; FC ↔/↑ refleja.'
+              };
+            } else {
+              const p = (d - 60) / 140;
+              return {
+                hr: Math.round(82 + p * 14),
+                contractility: 100,
+                lumenPct: Math.round(124 + p * 14),
+                map: Math.round(76 - p * 10),
+                receptors: { a1: 0, b1: 0, b2: 0, d1: 0, v1: 0, pdeNo: 3 },
+                pdeNoLabel: 'NO/GMPc',
+                pathway: 'NO → Guanilato ciclasa soluble → ↑GMPc (venosa + arterial)',
+                zone: 'ALTA >60: + VASODILAT. ARTERIAL',
+                note: '<strong>Nitroglicerina alta (&gt;60 µg/min):</strong> A la reducción de precarga suma mayor vasodilatación arterial (↓ RVS y PAM).'
+              };
+            }
+          }
+        },
+        {
+          id: 'nitroprusiato',
+          name: 'NITROPRUSIATO',
+          category: 'Vasodilat. Art/Ven',
+          theme: 'theme-blue',
+          dotColor: '#091538',
+          unit: 'µg/kg/min',
+          min: 0.5,
+          max: 4.0,
+          step: 0.25,
+          defaultDose: 1.5,
+          presets: { low: 0.5, mid: 1.5, high: 3.5 },
+          rangeText: 'Rango: 0.5 – 4.0 µg/kg/min',
+          evaluate: (d) => {
+            const p = (d - 0.5) / 3.5;
+            const zone = d <= 1.0 ? 'DOSIS BAJA (NO / GMPc)' : d <= 2.25 ? 'DOSIS MEDIA (↓↓ RVS)' : 'DOSIS ALTA (Riesgo cianuro)';
+            return {
+              hr: Math.round(82 + p * 22),
+              contractility: 100,
+              lumenPct: Math.round(124 + p * 22),
+              map: Math.round(74 - p * 18),
+              receptors: { a1: 0, b1: 0, b2: 0, d1: 0, v1: 0, pdeNo: Math.min(4, Math.ceil(2 + p * 2)) },
+              pdeNoLabel: 'NO/GMPc',
+              pathway: 'Libera NO → Guanilato ciclasa – ↑GMPc – PKG (arterial y venosa)',
+              zone,
+              note: '<strong>Nitroprusiato de sodio:</strong> Potente vasodilatación arterial y venosa (↓↓ RVS, ↓ precarga y poscarga) con taquicardia refleja (↑*).'
+            };
+          }
+        }
+      ];
+
+      // 11 Randomized Clinical Cases with Medication History (Antecedentes Farmacológicos) & Interaction Discernment
+      const CLINICAL_CASES = [
+        {
+          id: 'septic_shock',
+          domain: 'VASCULAR · VASOPLEJIA',
+          vignette: 'Mujer de 68 años con pielonefritis aguda y fiebre de 39.2 °C persiste hipotensa tras 30 mL/kg de cristaloides. Presenta piel caliente y eritematosa, pulsos saltones y llenado capilar rápido.',
+          exam: ['PAM: 52 mmHg', 'FC: 118 lpm', 'Piel caliente/roja', 'Vasoplejia severa'],
+          medHistory: ['Metformina 850 mg/d', 'Atorvastatina 20 mg/d'],
+          baseline: { hr: 118, contractility: 105, lumenPct: 140, map: 52 },
+          evaluateAnswer: (drugId) => {
+            if (drugId === 'noradrenalina') {
+              return {
+                status: 'correct',
+                title: '¡PACIENTE ESTABILIZADA! (+100 PTS)',
+                detail: '<strong>Noradrenalina</strong> es primera línea en shock séptico. Por vía <strong>α₁ (Gq → ↑IP₃ → ↑Ca²⁺)</strong> revierte la vasoplejia estrechando la luz vascular y elevando la PAM sin interacciones con su medicación basal.',
+                postPhysio: { hr: 102, contractility: 114, lumenPct: 96, map: 74 }
+              };
+            }
+            if (drugId === 'vasopresina' || drugId === 'fenilefrina') {
+              return {
+                status: 'partial',
+                title: 'RESPUESTA PARCIAL — NO ES PRIMERA LÍNEA',
+                detail: 'Aunque <strong>' + drugId.toUpperCase() + '</strong> eleva la RVS, el vasopresor de primera elección en shock séptico inicial es <strong>Noradrenalina</strong> (α₁ &gt; β₁).',
+                postPhysio: { hr: 98, contractility: 102, lumenPct: 102, map: 68 }
+              };
+            }
+            return {
+              status: 'wrong',
+              title: 'EMPEORA LA HIPOTENSIÓN POR VASOPLEJIA',
+              detail: 'El problema central es la <strong>vasodilatación severa (RVS muy baja)</strong>. Los vasodilatadores o inodilatadores colapsan más la PAM; necesitas un vasopresor potente de primera línea (<strong>Noradrenalina</strong>).',
+              postPhysio: { hr: 134, contractility: 118, lumenPct: 148, map: 44 }
+            };
+          }
+        },
+        {
+          id: 'cardiogenic_hypokalemia',
+          domain: 'CARDÍACO · BAJO GASTO',
+          vignette: 'Varón de 64 años con IAM anterior extenso presenta disnea, crepitantes bibasales, ingurgitación yugular y extremidades frías y moteadas. PAM límite (64 mmHg) con gasto cardíaco muy deprimido.',
+          exam: ['PAM: 64 mmHg', 'FC: 94 lpm', 'Crepitantes + IY', 'Piel fría (RVS alta)'],
+          medHistory: ['Aspirina 100 mg', 'Furosemida IV (K⁺ 3.3 mEq/L)', 'Sin β-bloqueadores'],
+          baseline: { hr: 94, contractility: 54, lumenPct: 76, map: 64 },
+          evaluateAnswer: (drugId, dose) => {
+            if (drugId === 'dobutamina') {
+              if (dose >= 4 && dose <= 11) {
+                return {
+                  status: 'correct',
+                  title: '¡GASTO CARDÍACO RECUPERADO! (+100 PTS)',
+                  detail: '<strong>Dobutamina (5–10 µg/kg/min)</strong> activa <strong>β₁ (Gs → ↑AMPc → ↑Ca²⁺)</strong> mejorando la contractilidad, mientras β₂ alivia la poscarga. Mantener dosis media evita arritmias facilitadas por la hipopotasemia secundaria a <strong>furosemida</strong>.',
+                  postPhysio: { hr: 104, contractility: 112, lumenPct: 96, map: 74 }
+                };
+              }
+              return {
+                status: 'partial',
+                title: dose > 11 ? '¡ALERTA DE INTERACCIÓN: DOSIS ALTA + HIPOPOTASEMIA!' : 'DOSIS INSUFICIENTE DE DOBUTAMINA',
+                detail: dose > 11
+                  ? 'Con <strong>furosemida y K⁺ 3.3 mEq/L</strong>, subir Dobutamina &gt;11 µg/kg/min dispara taquiarritmias peligrosas en un miocardio isquémico. Titula en rango inotrópico seguro (5–10 µg/kg/min).'
+                  : 'A dosis &lt;4 µg/kg/min el estímulo β₁ es insuficiente para recuperar el gasto cardíaco. Sube a 5–10 µg/kg/min.',
+                postPhysio: dose > 11
+                  ? { hr: 146, contractility: 124, lumenPct: 94, map: 68 }
+                  : { hr: 98, contractility: 74, lumenPct: 84, map: 66 }
+              };
+            }
+            return {
+              status: 'wrong',
+              title: 'NO RESUELVE LA FALLA CONTRÁCTIL',
+              detail: 'El paciente tiene <strong>bajo gasto por falla de bomba</strong> con RVS elevada y sin β-bloqueo previo. Necesita un <strong>inotrópico β₁</strong> (Dobutamina a dosis media), evitando vasopresores puros o vasodilatadores agresivos con PAM de 64 mmHg.',
+              postPhysio: { hr: 90, contractility: 50, lumenPct: 62, map: 76 }
+            };
+          }
+        },
+        {
+          id: 'anaphylaxis',
+          domain: 'VASCULAR + VÍA AÉREA',
+          vignette: 'Paciente de 27 años que, 5 minutos después de recibir antibiótico IM, presenta urticaria generalizada, estridor laríngeo, sibilancias difusas, piel rubicunda e hipotensión severa.',
+          exam: ['PAM: 50 mmHg', 'FC: 126 lpm', 'Estridor + Sibilancias', 'Urticaria + Vasoplejia'],
+          medHistory: ['Amoxicilina IM recién aplicada', 'Loratadina ocasional'],
+          baseline: { hr: 126, contractility: 100, lumenPct: 142, map: 50 },
+          evaluateAnswer: (drugId, dose) => {
+            if (drugId === 'adrenalina') {
+              if (dose >= 0.05) {
+                return {
+                  status: 'correct',
+                  title: '¡SHOCK ANAFILÁCTICO CONTROLADO! (+100 PTS)',
+                  detail: '<strong>Adrenalina</strong> es insustituible: <strong>α₁ (Gq)</strong> revierte la vasodilatación y edema laríngeo, <strong>β₁ (Gs)</strong> sostiene el gasto y <strong>β₂ (Gs → ↑AMPc)</strong> broncodilata y frena la liberación de histamina.',
+                  postPhysio: { hr: 116, contractility: 132, lumenPct: 96, map: 76 }
+                };
+              }
+              return {
+                status: 'partial',
+                title: 'FÁRMACO CORRECTO — SUBE LA DOSIS',
+                detail: 'A dosis muy bajas (&lt;0.05 µg/kg/min) predomina β₂ sobre α₁ y no corrige bien la vasoplejia. Sube a dosis media (≥0.06 µg/kg/min).',
+                postPhysio: { hr: 134, contractility: 122, lumenPct: 136, map: 55 }
+              };
+            }
+            return {
+              status: 'wrong',
+              title: 'NO RESUELVE LA ANAFILAXIA',
+              detail: 'Se requiere cobertura simultánea <strong>α₁ + β₁ + β₂</strong> para revertir el colapso vascular y el broncoespasmo: el único fármaco de primera línea es <strong>Adrenalina</strong>.',
+              postPhysio: { hr: 128, contractility: 100, lumenPct: 118, map: 58 }
+            };
+          }
+        },
+        {
+          id: 'adhf_sildenafil_carvedilol',
+          domain: 'CARDÍACO · INTERACCIÓN DOBLE',
+          vignette: 'Varón de 66 años con insuficiencia cardíaca descompensada presenta ortopnea, extremidades frías, congestión pulmonar e hipertensión pulmonar. PAM 76 mmHg, FC 68 lpm y contractilidad muy deprimida.',
+          exam: ['PAM: 76 mmHg', 'FC: 68 lpm', 'Bajo gasto + HTP', 'Vasoconstricción (76%)'],
+          medHistory: ['Carvedilol 12.5 mg (β-bloqueador)', 'Sildenafilo 50 mg hace 3 h (Inhib. PDE5)'],
+          baseline: { hr: 68, contractility: 56, lumenPct: 76, map: 76 },
+          evaluateAnswer: (drugId) => {
+            if (drugId === 'milrinona') {
+              return {
+                status: 'correct',
+                title: '¡EXCELENTE DISCERNIMIENTO DE INTERACCIONES! (+100 PTS)',
+                detail: '<strong>Milrinona (inhibidor PDE3 → ↑AMPc)</strong> esquiva los receptores β bloqueados por <strong>Carvedilol</strong> y NO usa la vía NO/GMPc (evitando la interacción mortal con <strong>Sildenafilo</strong>). Mejora contractilidad y vasodilata el lecho pulmonar.',
+                postPhysio: { hr: 82, contractility: 118, lumenPct: 106, map: 72 }
+              };
+            }
+            if (drugId === 'nitroglicerina' || drugId === 'nitroprusiato') {
+              return {
+                status: 'wrong',
+                title: '¡CONTRAINDICACIÓN ABSOLUTA: INTERACCIÓN CON SILDENAFILO!',
+                detail: 'El paciente tomó <strong>Sildenafilo (inhibidor PDE5)</strong> hace 3 h. Sumar un donador de <strong>NO</strong> (↑GMPc) impide degradar GMPc y provoca <strong>vasodilatación catastrófica y shock hipotensivo grave</strong>. Usa un fármaco vía AMPc (Milrinona).',
+                postPhysio: { hr: 128, contractility: 54, lumenPct: 150, map: 38 }
+              };
+            }
+            if (drugId === 'dobutamina') {
+              return {
+                status: 'partial',
+                title: 'EFECTO BLOQUEADO POR CARVEDILOL',
+                detail: '<strong>Dobutamina</strong> necesita receptores β₁ libres, pero el paciente toma <strong>Carvedilol</strong> (β-bloqueador). Elige un inodilatador que actúe río abajo del receptor: <strong>Milrinona (inhibidor PDE3)</strong>.',
+                postPhysio: { hr: 72, contractility: 70, lumenPct: 82, map: 75 }
+              };
+            }
+            return {
+              status: 'wrong',
+              title: 'NO CORRIGE EL BAJO GASTO EN PACIENTE β-BLOQUEADO',
+              detail: 'Con receptores β bloqueados y uso reciente de sildenafilo, necesitas aumentar <strong>AMPc sin receptor β ni vía NO/GMPc</strong>: la elección segura es <strong>Milrinona</strong>.',
+              postPhysio: { hr: 64, contractility: 52, lumenPct: 60, map: 90 }
+            };
+          }
+        },
+        {
+          id: 'pulmonary_edema_angina',
+          domain: 'VASCULAR · PRECARGA / CORONARIO',
+          vignette: 'Mujer de 70 años con angina inestable y edema agudo de pulmón hipertensivo. Presenta dolor retroesternal opresivo, disnea severa con crepitantes hasta ápices, ingurgitación yugular y PAM muy elevada (124 mmHg).',
+          exam: ['PAM: 124 mmHg', 'FC: 96 lpm', 'Dolor anginoso + EAP', 'Precarga muy alta'],
+          medHistory: ['Enalapril 10 mg', 'Aspirina 100 mg', 'Niega inhibidores PDE5'],
+          baseline: { hr: 96, contractility: 98, lumenPct: 68, map: 124 },
+          evaluateAnswer: (drugId, dose) => {
+            if (drugId === 'nitroglicerina') {
+              return {
+                status: 'correct',
+                title: '¡PRECARGA Y ANGINA ALIVIADAS! (+100 PTS)',
+                detail: '<strong>Nitroglicerina (NO → guanilato ciclasa soluble → ↑GMPc)</strong> produce venodilatación predominante (↓↓ precarga y congestión pulmonar) más vasodilatación coronaria, y a dosis mayores también reduce poscarga. Sin contraindicación por PDE5.',
+                postPhysio: { hr: 92, contractility: 100, lumenPct: 104, map: 92 }
+              };
+            }
+            if (drugId === 'nitroprusiato') {
+              return {
+                status: 'partial',
+                title: 'BAJA LA PRESIÓN, PERO CUIDADO CON ISQUEMIA CORONARIA',
+                detail: '<strong>Nitroprusiato</strong> reduce rápido la poscarga, pero en síndrome coronario agudo/angina se prefiere <strong>Nitroglicerina</strong> (mayor venodilatación y mejor perfusión coronaria sin riesgo de "robo coronario").',
+                postPhysio: { hr: 112, contractility: 100, lumenPct: 114, map: 88 }
+              };
+            }
+            return {
+              status: 'wrong',
+              title: 'EMPEORA LA CONGESTIÓN Y LA ISQUEMIA',
+              detail: 'Con PAM de 124 mmHg, edema pulmonar y dolor anginoso, los vasopresores o inotrópicos aumentan la poscarga y el consumo de O₂. Requiere un <strong>vasodilatador venoso/coronario (Nitroglicerina)</strong>.',
+              postPhysio: { hr: 118, contractility: 122, lumenPct: 54, map: 148 }
+            };
+          }
+        },
+        {
+          id: 'hypertensive_emergency_snp',
+          domain: 'VASCULAR · EMERGENCIA HTA',
+          vignette: 'Varón de 56 años que abandonó su tratamiento antihipertensivo acude por cefalea intensa, visión borrosa y confusión leve (encefalopatía hipertensiva). Presenta vasoconstricción arterial severa (PAM 148 mmHg) sin dolor torácico.',
+          exam: ['PAM: 148 mmHg', 'FC: 84 lpm', 'Encefalopatía HTA', 'RVS extrema (luz 56%)'],
+          medHistory: ['Losartán suspendido hace 1 mes', 'Hidroclorotiazida', 'Niega sildenafilo/tadalafilo'],
+          baseline: { hr: 84, contractility: 102, lumenPct: 56, map: 148 },
+          evaluateAnswer: (drugId, dose) => {
+            if (drugId === 'nitroprusiato') {
+              if (dose <= 2.5) {
+                return {
+                  status: 'correct',
+                  title: '¡EMERGENCIA HIPERTENSIVA CONTROLADA! (+100 PTS)',
+                  detail: '<strong>Nitroprusiato de sodio</strong> libera <strong>NO → guanilato ciclasa–GMPc–PKG</strong>, generando potente vasodilatación arterial y venosa titulable (↓↓ RVS y poscarga). Mantener dosis ≤2.5 µg/kg/min reduce el riesgo de toxicidad por cianuro.',
+                  postPhysio: { hr: 96, contractility: 100, lumenPct: 102, map: 104 }
+                };
+              }
+              return {
+                status: 'partial',
+                title: 'FÁRMACO CORRECTO — CUIDADO CON DOSIS ALTA',
+                detail: '<strong>Nitroprusiato</strong> es eficaz, pero bajar la PAM demasiado rápido (&gt;25% inicial) o usar dosis altas prolongadas (&gt;2.5 µg/kg/min) conlleva riesgo de hipoperfusión cerebral y <strong>toxicidad por cianuro</strong>.',
+                postPhysio: { hr: 114, contractility: 100, lumenPct: 126, map: 78 }
+              };
+            }
+            if (drugId === 'nitroglicerina' && dose >= 80) {
+              return {
+                status: 'partial',
+                title: 'EFECTO ARTERIAL LIMITADO',
+                detail: '<strong>Nitroglicerina</strong> dilata sobre todo el territorio venoso; para una emergencia hipertensiva con RVS arterial extrema se logra control mucho más potente con <strong>Nitroprusiato de sodio</strong>.',
+                postPhysio: { hr: 94, contractility: 100, lumenPct: 82, map: 124 }
+              };
+            }
+            return {
+              status: 'wrong',
+              title: 'PELIGRO: ELEVACIÓN CRÍTICA DE LA PAM',
+              detail: 'El paciente tiene <strong>vasoconstricción arterial extrema (PAM 148 mmHg)</strong>. Necesita un vasodilatador arterial y venoso potente vía NO/GMPc (<strong>Nitroprusiato de sodio</strong>).',
+              postPhysio: { hr: 92, contractility: 112, lumenPct: 46, map: 168 }
+            };
+          }
+        },
+        {
+          id: 'spinal_afib_digoxin',
+          domain: 'VASCULAR · TAQUICARDIA',
+          vignette: 'Mujer de 58 años en quirófano tras bloqueo espinal sufre caída súbita de presión arterial con piel tibia y seca. El monitor muestra fibrilación auricular rápida (132 lpm) con función ventricular conservada.',
+          exam: ['PAM: 54 mmHg', 'FC: 132 lpm (FA rápida)', 'Piel tibia', 'Contractilidad normal'],
+          medHistory: ['Digoxina 0.125 mg/d (riesgo arritmia con β₁)', 'Apixabán suspendido'],
+          baseline: { hr: 132, contractility: 102, lumenPct: 134, map: 54 },
+          evaluateAnswer: (drugId) => {
+            if (drugId === 'fenilefrina') {
+              return {
+                status: 'correct',
+                title: '¡PAM RESTAURADA Y FC FRENADA! (+100 PTS)',
+                detail: '<strong>Fenilefrina (agonista α₁ selectivo: Gq → ↑IP₃ → ↑Ca²⁺)</strong> corrige la vasodilatación sin activar receptores β₁ (evitando arritmias por <strong>Digoxina</strong>) e induce <strong>bradicardia refleja</strong> barorreceptora.',
+                postPhysio: { hr: 100, contractility: 100, lumenPct: 95, map: 78 }
+              };
+            }
+            if (drugId === 'vasopresina') {
+              return {
+                status: 'partial',
+                title: 'EVITA ESTÍMULO β₁, PERO NO ES PRIMERA OPCIÓN EN QUIRÓFANO',
+                detail: '<strong>Vasopresina</strong> no estimula β₁, pero en hipotensión por anestesia espinal con taquicardia el fármaco clásico de titulación inmediata es <strong>Fenilefrina (α₁ puro)</strong>.',
+                postPhysio: { hr: 112, contractility: 98, lumenPct: 98, map: 74 }
+              };
+            }
+            return {
+              status: 'wrong',
+              title: 'RIESGO DE ARRITMIA CON DIGOXINA O MÁS HIPOTENSIÓN',
+              detail: 'Con FA a 132 lpm y antecedente de <strong>Digoxina</strong>, estimular receptores β₁ dispara taquiarritmias graves (y los vasodilatadores colapsan la PAM). Elige un vasopresor <strong>α₁ selectivo (Fenilefrina)</strong>.',
+              postPhysio: { hr: 154, contractility: 124, lumenPct: 112, map: 60 }
+            };
+          }
+        },
+        {
+          id: 'refractory_septic_vasopressin',
+          domain: 'VASCULAR · REFRACTARIO',
+          vignette: 'Varón de 62 años en UCI por peritonitis ya recibe dosis altas de noradrenalina, pero persiste vasodilatado (PAM 55 mmHg) y presenta taquicardia con extrasístoles frecuentes (FC 128 lpm). Debes agregar un vasopresor no adrenérgico.',
+          exam: ['PAM: 55 mmHg', 'FC: 128 lpm', 'Ya usa Noradrenalina', 'Evitar estímulo β'],
+          medHistory: ['Infusión alta de Noradrenalina actual', 'Amiodarona profiláctica'],
+          baseline: { hr: 128, contractility: 108, lumenPct: 130, map: 55 },
+          evaluateAnswer: (drugId) => {
+            if (drugId === 'vasopresina') {
+              return {
+                status: 'correct',
+                title: '¡VASOCONSTRICCIÓN NO ADRENÉRGICA LOGRADA! (+100 PTS)',
+                detail: '<strong>Vasopresina (V₁a: Gq → ↑IP₃ → ↑Ca²⁺)</strong> contrae directamente el músculo liso vascular como coadyuvante de la noradrenalina sin sumar catecolaminas ni agravar las arritmias.',
+                postPhysio: { hr: 112, contractility: 104, lumenPct: 92, map: 74 }
+              };
+            }
+            return {
+              status: 'wrong',
+              title: 'AUMENTA CARGA ADRENÉRGICA O EMPEORA VASOPLEJIA',
+              detail: 'Al estar ya saturado de catecolaminas y taquicárdico, el segundo vasopresor ideal actúa por vía <strong>V₁a no adrenérgica (Vasopresina)</strong>.',
+              postPhysio: { hr: 146, contractility: 122, lumenPct: 118, map: 58 }
+            };
+          }
+        },
+        {
+          id: 'imao_interaction_hypotension',
+          domain: 'VASCULAR · TRAMPA IMAO',
+          vignette: 'Mujer de 52 años con sepsis abdominal presenta hipotensión sostenida (PAM 55 mmHg), piel tibia y FC 108 lpm tras fluidoterapia. Revisa con atención su antecedente psiquiátrico antes de elegir el vasopresor.',
+          exam: ['PAM: 55 mmHg', 'FC: 108 lpm', 'Vasodilatación (134%)', 'Revisar interacciones'],
+          medHistory: ['Tranilcipromina (IMAO) por depresión', 'Omeprazol 20 mg'],
+          baseline: { hr: 108, contractility: 102, lumenPct: 134, map: 55 },
+          evaluateAnswer: (drugId) => {
+            if (drugId === 'dopamina') {
+              return {
+                status: 'wrong',
+                title: '¡ALERTA DE INTERACCIÓN GRAVE CON IMAO!',
+                detail: 'La paciente toma <strong>Tranilcipromina (IMAO)</strong>. La <strong>Dopamina</strong> se metaboliza por MAO y libera noradrenalina endógena, lo que con un IMAO desencadena <strong>crisis hipertensiva y arritmias graves</strong>. Evita Dopamina y elige <strong>Noradrenalina</strong> (titulable) o <strong>Vasopresina</strong>.',
+                postPhysio: { hr: 158, contractility: 150, lumenPct: 50, map: 154 }
+              };
+            }
+            if (drugId === 'noradrenalina' || drugId === 'vasopresina') {
+              return {
+                status: 'correct',
+                title: '¡EVITASTE LA INTERACCIÓN CON IMAO! (+100 PTS)',
+                detail: 'Correcto: evitaste la <strong>Dopamina</strong> (potenciada peligrosamente por el IMAO). <strong>' + drugId.toUpperCase() + '</strong> corrige la vasoplejia de forma directa y segura bajo titulación cuidadosa.',
+                postPhysio: { hr: 96, contractility: 108, lumenPct: 96, map: 74 }
+              };
+            }
+            return {
+              status: 'wrong',
+              title: 'NO ES LA ELECCIÓN ADECUADA',
+              detail: 'Requiere revertir la vasoplejia evitando fármacos de acción indirecta metabolizados por MAO (como Dopamina). La opción segura y efectiva es <strong>Noradrenalina</strong> (o <strong>Vasopresina</strong>).',
+              postPhysio: { hr: 124, contractility: 112, lumenPct: 138, map: 50 }
+            };
+          }
+        },
+        {
+          id: 'neurogenic_shock',
+          domain: 'VASCULAR + BRADICARDIA',
+          vignette: 'Joven de 24 años tras trauma medular cervical (C6) presenta hipotensión severa, extremidades calientes por pérdida del tono simpático y bradicardia marcada (46 lpm) por predominio vagal.',
+          exam: ['PAM: 54 mmHg', 'FC: 46 lpm (Bradicardia)', 'Piel caliente', 'Lesión medular C6'],
+          medHistory: ['Sin medicación crónica previa'],
+          baseline: { hr: 46, contractility: 88, lumenPct: 136, map: 54 },
+          evaluateAnswer: (drugId, dose) => {
+            if (drugId === 'noradrenalina' || (drugId === 'adrenalina' && dose >= 0.06) || (drugId === 'dopamina' && dose >= 8)) {
+              return {
+                status: 'correct',
+                title: '¡TONO VASCULAR Y FC RECUPERADOS! (+100 PTS)',
+                detail: 'El <strong>shock neurogénico</strong> necesita acción combinada <strong>α₁ (vasoconstricción) + β₁ (soporte cronotrópico)</strong>. Noradrenalina (primera línea) o Dopamina ≥8 / Adrenalina corrigen ambos problemas.',
+                postPhysio: { hr: 76, contractility: 108, lumenPct: 96, map: 76 }
+              };
+            }
+            if (drugId === 'fenilefrina') {
+              return {
+                status: 'wrong',
+                title: 'PELIGRO: EMPEORÓ LA BRADICARDIA REFLEJA',
+                detail: '<strong>Fenilefrina (α₁ puro)</strong> debe evitarse en shock neurogénico: sin apoyo β₁, el barorreflejo agrava la bradicardia (46 lpm) con riesgo de asistolia.',
+                postPhysio: { hr: 34, contractility: 84, lumenPct: 92, map: 72 }
+              };
+            }
+            return {
+              status: 'wrong',
+              title: 'COBERTURA INCOMPLETA EN SHOCK NEUROGÉNICO',
+              detail: 'Necesitas actividad simultánea <strong>α₁ y β₁</strong> (ej. <strong>Noradrenalina</strong> o <strong>Dopamina ≥8 µg/kg/min</strong>) para corregir tanto la vasoplejia como la bradicardia.',
+              postPhysio: { hr: 56, contractility: 94, lumenPct: 132, map: 52 }
+            };
+          }
+        },
+        {
+          id: 'bradycardia_dopamine_dose',
+          domain: 'CARDÍACO · DOSIS-DEPENDIENTE',
+          vignette: 'Mujer de 66 años en urgencias con mareo, diaforesis, bradicardia sintomática (44 lpm) e hipotensión (PAM 56 mmHg), sin marcapasos inmediato. Requiere soporte cronotrópico/presor titulable (cuida el rango de dosis).',
+          exam: ['PAM: 56 mmHg', 'FC: 44 lpm', 'Mareo / Diaforesis', 'Evaluar rango de dosis'],
+          medHistory: ['Levotiroxina 50 µg/d', 'Sin IMAO ni β-bloqueadores'],
+          baseline: { hr: 44, contractility: 85, lumenPct: 122, map: 56 },
+          evaluateAnswer: (drugId, dose) => {
+            if (drugId === 'dopamina') {
+              if (dose >= 5) {
+                return {
+                  status: 'correct',
+                  title: '¡BRADICARDIA E HIPOTENSIÓN CORREGIDAS! (+100 PTS)',
+                  detail: '<strong>Dopamina ≥ 5 µg/kg/min</strong> activa <strong>β₁ (Gs → ↑AMPc)</strong> y por encima de 10 suma <strong>α₁ (Gq → ↑Ca²⁺)</strong>, normalizando la FC y la PAM sin interacciones con su medicación.',
+                  postPhysio: { hr: 82, contractility: 118, lumenPct: 94, map: 76 }
+                };
+              }
+              return {
+                status: 'partial',
+                title: '¡DOSIS DEMASIADO BAJA DE DOPAMINA!',
+                detail: 'A dosis 1–4 µg/kg/min predomina <strong>D₁ (Gs → ↑AMPc)</strong> con vasodilatación regional y casi nulo efecto cronotrópico. Sube la dosis a ≥ 5 µg/kg/min para activar β₁/α₁.',
+                postPhysio: { hr: 48, contractility: 88, lumenPct: 128, map: 52 }
+              };
+            }
+            if (drugId === 'adrenalina' && dose >= 0.04) {
+              return {
+                status: 'correct',
+                title: '¡PACIENTE ESTABILIZADA CON ADRENALINA! (+100 PTS)',
+                detail: '<strong>Adrenalina</strong> es una alternativa de primera línea en bradicardia sintomática con hipotensión: estimula <strong>β₁</strong> (eleva FC) y <strong>α₁</strong> (sostiene la PAM).',
+                postPhysio: { hr: 88, contractility: 126, lumenPct: 96, map: 78 }
+              };
+            }
+            return {
+              status: 'wrong',
+              title: 'NO CORRIGE LA BRADICARDIA SINTOMÁTICA',
+              detail: 'Con FC de 44 lpm y PAM de 56 mmHg necesitas un fármaco cronotrópico <strong>β₁ + soporte presor</strong> (<strong>Dopamina ≥ 5 µg/kg/min</strong> o <strong>Adrenalina</strong>).',
+              postPhysio: { hr: 42, contractility: 86, lumenPct: 96, map: 62 }
+            };
+          }
+        }
+      ];
+
+      // App State
+      const state = {
+        mode: 'case',
+        drugId: null,
+        dose: 0,
+        soundEnabled: false,
+        score: 0,
+        streak: 0,
+        caseCount: 0,
+        caseDeck: [],
+        currentCase: null,
+        caseEvaluated: false,
+        physio: {
+          hr: 72,
+          contractility: 100,
+          lumenPct: 100,
+          map: 85
+        },
+        smoothLumen: 100,
+        beatElapsed: 0
+      };
+
+      // DOM Refs
+      const modeCaseBtn = document.getElementById('modeCaseBtn');
+      const modeFreeBtn = document.getElementById('modeFreeBtn');
+      const sfxBtn = document.getElementById('sfxBtn');
+      const sfxLabel = document.getElementById('sfxLabel');
+      const resetBtn = document.getElementById('resetBtn');
+
+      const casePanel = document.getElementById('casePanel');
+      const caseNumberTag = document.getElementById('caseNumberTag');
+      const caseDomainPill = document.getElementById('caseDomainPill');
+      const scoreChip = document.getElementById('scoreChip');
+      const streakChip = document.getElementById('streakChip');
+      const nextCaseTopBtn = document.getElementById('nextCaseTopBtn');
+      const caseText = document.getElementById('caseText');
+      const examChips = document.getElementById('examChips');
+      const medHistoryChips = document.getElementById('medHistoryChips');
+      const feedbackBox = document.getElementById('feedbackBox');
+      const feedbackTitle = document.getElementById('feedbackTitle');
+      const feedbackBody = document.getElementById('feedbackBody');
+      const retryCaseBtn = document.getElementById('retryCaseBtn');
+      const nextCaseBtn = document.getElementById('nextCaseBtn');
+
+      const drugSectionTitle = document.getElementById('drugSectionTitle');
+      const drugsGrid = document.getElementById('drugsGrid');
+      const doseSlider = document.getElementById('doseSlider');
+      const doseReadout = document.getElementById('doseReadout');
+      const doseZoneBadge = document.getElementById('doseZoneBadge');
+      const doseRangeHint = document.getElementById('doseRangeHint');
+      const caseSubmitBar = document.getElementById('caseSubmitBar');
+      const applyTreatmentBtn = document.getElementById('applyTreatmentBtn');
+      const infoBoxTitle = document.getElementById('infoBoxTitle');
+      const receptorsList = document.getElementById('receptorsList');
+      const pathwayBox = document.getElementById('pathwayBox');
+      const clinicalNote = document.getElementById('clinicalNote');
+      const presetBtns = Array.from(document.querySelectorAll('.preset-btn'));
+
+      const heartSvg = document.getElementById('heartSvg');
+      const heartLed = document.getElementById('heartLed');
+      const pulseRing = document.getElementById('pulseRing');
+      const inotropySparks = document.getElementById('inotropySparks');
+      const heartStatusPill = document.getElementById('heartStatusPill');
+      const heartForceTag = document.getElementById('heartForceTag');
+      const hrBigVal = document.getElementById('hrBigVal');
+      const statHr = document.getElementById('statHr');
+      const statIno = document.getElementById('statIno');
+
+      const vesselStatusPill = document.getElementById('vesselStatusPill');
+      const lumenBigVal = document.getElementById('lumenBigVal');
+      const statLumen = document.getElementById('statLumen');
+      const statMap = document.getElementById('statMap');
+      const vAdventitia = document.getElementById('vAdventitia');
+      const vMedia = document.getElementById('vMedia');
+      const vEndo = document.getElementById('vEndo');
+      const vLumen = document.getElementById('vLumen');
+      const lumenCells = document.getElementById('lumenCells');
+      const lumenMeasureLine = document.getElementById('lumenMeasureLine');
+      const lumenTickL = document.getElementById('lumenTickL');
+      const lumenTickR = document.getElementById('lumenTickR');
+
+      const ecgCanvas = document.getElementById('ecgCanvas');
+      const ecgCtx = ecgCanvas.getContext('2d');
+      const flowCanvas = document.getElementById('flowCanvas');
+      const flowCtx = flowCanvas.getContext('2d');
+
+      // 8-bit Audio Synthesizer
+      let audioCtx = null;
+      function playTone(freq, endFreq, duration, type) {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || 'square';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+          gain.gain.setValueAtTime(0.055, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.015);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      }
+
+      function playHeartbeatBeep(highInotropy) {
+        playTone(highInotropy ? 780 : 620, 440, 0.055, 'square');
+      }
+
+      function playResultSfx(status) {
+        if (!state.soundEnabled) return;
+        if (status === 'correct') {
+          playTone(523, 784, 0.12, 'square');
+          setTimeout(() => playTone(784, 1046, 0.16, 'square'), 110);
+        } else {
+          playTone(260, 140, 0.22, 'sawtooth');
+        }
+      }
+
+      function getDrug(id) {
+        return DRUGS.find((d) => d.id === id) || DRUGS[0];
+      }
+
+      function formatDose(drug, val) {
+        if (!drug || drug.id === 'basal') return '0 ' + (drug ? drug.unit : 'µg/kg/min');
+        if (drug.step >= 1) return Math.round(val) + ' ' + drug.unit;
+        if (drug.step < 0.01) return val.toFixed(3) + ' ' + drug.unit;
+        if (drug.step < 0.1) return val.toFixed(2) + ' ' + drug.unit;
+        return val.toFixed(1) + ' ' + drug.unit;
+      }
+
+      function drawRandomCase() {
+        if (state.caseDeck.length === 0) {
+          state.caseDeck = CLINICAL_CASES.slice();
+          for (let i = state.caseDeck.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = state.caseDeck[i];
+            state.caseDeck[i] = state.caseDeck[j];
+            state.caseDeck[j] = tmp;
+          }
+          if (state.currentCase && state.caseDeck.length > 1 && state.caseDeck[state.caseDeck.length - 1].id === state.currentCase.id) {
+            const swap = state.caseDeck[0];
+            state.caseDeck[0] = state.caseDeck[state.caseDeck.length - 1];
+            state.caseDeck[state.caseDeck.length - 1] = swap;
+          }
+        }
+        return state.caseDeck.pop();
+      }
+
+      function startNewCase() {
+        state.currentCase = drawRandomCase();
+        state.caseCount += 1;
+        state.caseEvaluated = false;
+        state.drugId = null;
+        state.dose = 0;
+
+        caseNumberTag.textContent = 'CASO #' + state.caseCount;
+        caseDomainPill.textContent = state.currentCase.domain;
+        caseText.textContent = state.currentCase.vignette;
+        examChips.innerHTML = state.currentCase.exam.map((e) => '<span class="exam-chip">' + e + '</span>').join('');
+        medHistoryChips.innerHTML = state.currentCase.medHistory.map((m) => '<span class="med-chip">' + m + '</span>').join('');
+        feedbackBox.className = 'feedback-box';
+
+        doseSlider.disabled = true;
+        doseSlider.min = 0;
+        doseSlider.max = 1;
+        doseSlider.value = 0;
+        doseReadout.textContent = 'Elige un fármaco';
+        doseZoneBadge.textContent = 'SIN SELECCIÓN';
+        doseRangeHint.textContent = 'Rango clínico: —';
+        presetBtns.forEach((b) => {
+          b.disabled = true;
+          b.classList.remove('active-preset');
+        });
+        applyTreatmentBtn.disabled = true;
+
+        setPhysioDisplay(state.currentCase.baseline);
+        renderDrugButtons();
+        renderCaseInfoBox();
+      }
+
+      function retryCurrentCase() {
+        if (!state.currentCase) return;
+        state.caseEvaluated = false;
+        feedbackBox.className = 'feedback-box';
+        setPhysioDisplay(state.currentCase.baseline);
+        applyTreatmentBtn.disabled = !state.drugId || state.drugId === 'basal';
+        renderDrugButtons();
+        renderCaseInfoBox();
+      }
+
+      function setMode(newMode) {
+        state.mode = newMode;
+        modeCaseBtn.classList.toggle('active-mode', newMode === 'case');
+        modeFreeBtn.classList.toggle('active-mode', newMode === 'free');
+        casePanel.classList.toggle('hidden', newMode !== 'case');
+        caseSubmitBar.classList.toggle('hidden', newMode !== 'case');
+        drugsGrid.classList.toggle('five-cols', newMode === 'free');
+
+        if (newMode === 'case') {
+          drugSectionTitle.textContent = '1. ELIGE EL FÁRMACO (9 AGENTES DE CARDIOPIXEL)';
+          infoBoxTitle.textContent = '3. RECEPTORES Y VÍA INTRACELULAR';
+          if (!state.currentCase) {
+            startNewCase();
+          } else {
+            retryCurrentCase();
+          }
+        } else {
+          drugSectionTitle.textContent = '1. EXPLORACIÓN LIBRE (BASAL + 9 FÁRMACOS)';
+          infoBoxTitle.textContent = '3. RECEPTORES Y VÍA INTRACELULAR';
+          selectDrug(state.drugId && state.drugId !== 'basal' ? state.drugId : 'dobutamina');
+        }
+      }
+
+      function renderDrugButtons() {
+        drugsGrid.innerHTML = '';
+        const list = state.mode === 'case' ? DRUGS.filter((d) => d.id !== 'basal') : DRUGS;
+        list.forEach((drug) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'drug-btn ' + (drug.theme || 'theme-slate') + (drug.id === state.drugId ? ' selected' : '');
+          btn.dataset.drugId = drug.id;
+          const subLabel = (state.mode === 'case' && !state.caseEvaluated)
+            ? 'Seleccionar'
+            : drug.category;
+          btn.innerHTML =
+            '<span class="drug-btn-name">' + drug.name + '</span>' +
+            '<span class="drug-btn-tag"><span class="class-dot" style="background:' + drug.dotColor + '"></span>' + subLabel + '</span>';
+          btn.addEventListener('click', () => selectDrug(drug.id));
+          drugsGrid.appendChild(btn);
+        });
+      }
+
+      function selectDrug(drugId) {
+        const drug = getDrug(drugId);
+        state.drugId = drug.id;
+        state.dose = drug.defaultDose;
+
+        if (drug.id === 'basal') {
+          doseSlider.min = 0;
+          doseSlider.max = 1;
+          doseSlider.step = 1;
+          doseSlider.value = 0;
+          doseSlider.disabled = true;
+        } else {
+          doseSlider.disabled = false;
+          doseSlider.min = drug.min;
+          doseSlider.max = drug.max;
+          doseSlider.step = drug.step;
+          doseSlider.value = state.dose;
+        }
+
+        if (state.mode === 'case') {
+          if (state.caseEvaluated) {
+            state.caseEvaluated = false;
+            feedbackBox.className = 'feedback-box';
+            setPhysioDisplay(state.currentCase.baseline);
+          }
+          applyTreatmentBtn.disabled = drug.id === 'basal';
+          updateDoseReadoutOnly();
+          renderCaseInfoBox();
+        } else {
+          updateFreeModeSimulation();
+        }
+        renderDrugButtons();
+      }
+
+      function updateDoseReadoutOnly() {
+        const drug = getDrug(state.drugId);
+        doseReadout.textContent = formatDose(drug, state.dose);
+        doseRangeHint.textContent = drug.rangeText;
+
+        const p = (state.dose - drug.min) / Math.max(0.0001, (drug.max - drug.min));
+        doseZoneBadge.textContent = p < 0.34 ? 'DOSIS BAJA' : p < 0.7 ? 'DOSIS MEDIA' : 'DOSIS ALTA';
+
+        presetBtns.forEach((btn) => {
+          const pKey = btn.dataset.preset;
+          btn.disabled = drug.id === 'basal';
+          const target = drug.presets[pKey];
+          const isMatch = drug.id !== 'basal' && Math.abs(state.dose - target) <= drug.step * 0.6;
+          btn.classList.toggle('active-preset', isMatch);
+        });
+      }
+
+      function renderReceptors(receptors, pdeNoLabel) {
+        const items = [
+          { label: 'α₁', cls: 'on-alpha', val: receptors.a1 },
+          { label: 'β₁', cls: 'on-beta1', val: receptors.b1 },
+          { label: 'β₂', cls: 'on-beta2', val: receptors.b2 },
+          { label: 'D₁', cls: 'on-d1', val: receptors.d1 },
+          { label: 'V₁a/V₂', cls: 'on-other', val: receptors.v1 },
+          { label: pdeNoLabel || 'PDE/NO', cls: 'on-no', val: receptors.pdeNo }
+        ];
+        receptorsList.innerHTML = items.map((item) => {
+          let segs = '';
+          for (let i = 1; i <= 4; i++) {
+            segs += '<span class="rec-seg ' + (i <= item.val ? item.cls : '') + '"></span>';
+          }
+          return (
+            '<div class="receptor-item">' +
+              '<span class="rec-name">' + item.label + '</span>' +
+              '<div class="rec-bars" aria-label="' + item.label + ' nivel ' + item.val + ' de 4">' + segs + '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderCaseInfoBox() {
+        if (!state.caseEvaluated) {
+          renderReceptors({ a1: 0, b1: 0, b2: 0, d1: 0, v1: 0, pdeNo: 0 }, 'PDE/NO');
+          pathwayBox.innerHTML = '<strong>Vía intracelular:</strong> Se revelará al aplicar el tratamiento.';
+          clinicalNote.innerHTML = state.drugId
+            ? '<strong>Listo para administrar ' + getDrug(state.drugId).name + '</strong> (' + formatDose(getDrug(state.drugId), state.dose) + '). Verifica los <strong>antecedentes farmacológicos</strong> y pulsa <strong>APLICAR TRATAMIENTO</strong>.'
+            : '<strong>Analiza signos, monitores y antecedentes:</strong> elige el fármaco seguro según su mecanismo de acción y ajusta la dosis.';
+        } else {
+          const drug = getDrug(state.drugId);
+          const res = drug.evaluate(state.dose);
+          renderReceptors(res.receptors, res.pdeNoLabel);
+          pathwayBox.innerHTML = '<strong>Vía:</strong> ' + res.pathway;
+          clinicalNote.innerHTML = res.note;
+        }
+      }
+
+      function applyTreatmentToCase() {
+        if (!state.currentCase || !state.drugId || state.drugId === 'basal') return;
+        const outcome = state.currentCase.evaluateAnswer(state.drugId, state.dose);
+        state.caseEvaluated = true;
+
+        if (outcome.status === 'correct') {
+          state.score += 100;
+          state.streak += 1;
+        } else if (outcome.status === 'partial') {
+          state.score += 40;
+          state.streak = 0;
+        } else {
+          state.streak = 0;
+        }
+        scoreChip.textContent = 'PTS: ' + state.score;
+        streakChip.textContent = 'RACHA: ' + state.streak;
+
+        setPhysioDisplay(outcome.postPhysio);
+        playResultSfx(outcome.status);
+
+        feedbackBox.className = 'feedback-box show' +
+          (outcome.status === 'wrong' ? ' is-wrong' : outcome.status === 'partial' ? ' is-partial' : '');
+        feedbackTitle.textContent = outcome.title;
+        feedbackBody.innerHTML = outcome.detail;
+
+        const drug = getDrug(state.drugId);
+        const res = drug.evaluate(state.dose);
+        doseZoneBadge.textContent = res.zone;
+        renderDrugButtons();
+        renderCaseInfoBox();
+      }
+
+      function updateFreeModeSimulation() {
+        const drug = getDrug(state.drugId || 'basal');
+        const res = drug.evaluate(state.dose);
+
+        doseReadout.textContent = formatDose(drug, state.dose);
+        doseZoneBadge.textContent = res.zone;
+        doseRangeHint.textContent = drug.rangeText;
+
+        presetBtns.forEach((btn) => {
+          const pKey = btn.dataset.preset;
+          btn.disabled = drug.id === 'basal';
+          const target = drug.presets[pKey];
+          const isMatch = drug.id !== 'basal' && Math.abs(state.dose - target) <= drug.step * 0.6;
+          btn.classList.toggle('active-preset', isMatch);
+        });
+
+        setPhysioDisplay({
+          hr: res.hr,
+          contractility: res.contractility,
+          lumenPct: res.lumenPct,
+          map: res.map
+        });
+        renderReceptors(res.receptors, res.pdeNoLabel);
+        pathwayBox.innerHTML = '<strong>Vía:</strong> ' + res.pathway;
+        clinicalNote.innerHTML = res.note;
+      }
+
+      function setPhysioDisplay(p) {
+        state.physio = {
+          hr: p.hr,
+          contractility: p.contractility,
+          lumenPct: p.lumenPct,
+          map: p.map
+        };
+
+        hrBigVal.textContent = String(p.hr);
+        statHr.textContent = p.hr + ' lpm';
+        statIno.textContent = p.contractility + '%';
+
+        if (p.hr < 60) {
+          heartStatusPill.textContent = 'BRADICARDIA';
+          heartStatusPill.style.color = 'var(--accent-cyan)';
+        } else if (p.hr > 100 && p.hr <= 125) {
+          heartStatusPill.textContent = 'TAQUICARDIA';
+          heartStatusPill.style.color = 'var(--accent-amber)';
+        } else if (p.hr > 125) {
+          heartStatusPill.textContent = 'TAQUICARDIA ALTA';
+          heartStatusPill.style.color = 'var(--accent-red)';
+        } else {
+          heartStatusPill.textContent = 'RITMO SINUSAL';
+          heartStatusPill.style.color = 'var(--accent-green)';
+        }
+
+        if (p.contractility < 75) {
+          heartForceTag.textContent = 'INOTROPISMO: DEPRIMIDO';
+          heartForceTag.style.color = 'var(--accent-red)';
+        } else if (p.contractility >= 140) {
+          heartForceTag.textContent = 'INOTROPISMO: MUY ALTO';
+          heartForceTag.style.color = 'var(--accent-amber)';
+        } else if (p.contractility >= 115) {
+          heartForceTag.textContent = 'INOTROPISMO: ELEVADO';
+          heartForceTag.style.color = 'var(--accent-green)';
+        } else {
+          heartForceTag.textContent = 'INOTROPISMO: BASAL';
+          heartForceTag.style.color = 'var(--text-dim)';
+        }
+
+        lumenBigVal.textContent = p.lumenPct + '%';
+        statLumen.textContent = p.lumenPct + '%';
+        statMap.textContent = p.map + ' mmHg';
+        if (p.map < 65 || p.map > 115) {
+          statMap.style.color = 'var(--accent-red)';
+        } else {
+          statMap.style.color = 'var(--accent-green)';
+        }
+
+        if (p.lumenPct <= 88) {
+          vesselStatusPill.textContent = p.lumenPct <= 68 ? 'VASOCONSTRICCIÓN FUERTE' : 'VASOCONSTRICCIÓN';
+          vesselStatusPill.style.color = 'var(--accent-red)';
+          lumenBigVal.style.color = 'var(--accent-red)';
+        } else if (p.lumenPct >= 108) {
+          vesselStatusPill.textContent = p.lumenPct >= 126 ? 'VASODILATACIÓN SEVERA' : 'VASODILATACIÓN';
+          vesselStatusPill.style.color = p.lumenPct >= 126 ? 'var(--accent-amber)' : 'var(--accent-green)';
+          lumenBigVal.style.color = p.lumenPct >= 126 ? 'var(--accent-amber)' : 'var(--accent-green)';
+        } else {
+          vesselStatusPill.textContent = 'CALIBRE NORMAL';
+          vesselStatusPill.style.color = 'var(--accent-cyan)';
+          lumenBigVal.style.color = 'var(--accent-cyan)';
+        }
+      }
+
+      // Canvas Resizing
+      let ecgW = 300, ecgH = 60;
+      let flowW = 300, flowH = 60;
+      let ecgPoints = [];
+
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const eRect = ecgCanvas.parentElement.getBoundingClientRect();
+        ecgW = Math.max(200, Math.floor(eRect.width));
+        ecgH = Math.max(52, Math.floor(eRect.height));
+        ecgCanvas.width = ecgW * dpr;
+        ecgCanvas.height = ecgH * dpr;
+        ecgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const fRect = flowCanvas.parentElement.getBoundingClientRect();
+        flowW = Math.max(200, Math.floor(fRect.width));
+        flowH = Math.max(52, Math.floor(fRect.height));
+        flowCanvas.width = flowW * dpr;
+        flowCanvas.height = flowH * dpr;
+        flowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const count = Math.floor(ecgW / 2);
+        ecgPoints = new Array(count).fill(0);
+      }
+
+      function sampleEcg(phase, inotropyScale) {
+        if (phase > 0.10 && phase < 0.20) {
+          const x = (phase - 0.15) / 0.03;
+          return 0.16 * Math.exp(-x * x);
+        }
+        if (phase >= 0.24 && phase < 0.27) {
+          const x = (phase - 0.255) / 0.008;
+          return -0.22 * Math.exp(-x * x);
+        }
+        if (phase >= 0.27 && phase < 0.31) {
+          const x = (phase - 0.29) / 0.009;
+          return (0.92 * inotropyScale) * Math.exp(-x * x);
+        }
+        if (phase >= 0.31 && phase < 0.35) {
+          const x = (phase - 0.325) / 0.01;
+          return -0.32 * Math.exp(-x * x);
+        }
+        if (phase > 0.45 && phase < 0.62) {
+          const x = (phase - 0.53) / 0.045;
+          return 0.26 * Math.exp(-x * x);
+        }
+        return 0;
+      }
+
+      const rbcParticles = [];
+      for (let i = 0; i < 22; i++) {
+        rbcParticles.push({
+          x: Math.random(),
+          yOffset: (Math.random() - 0.5) * 0.72,
+          size: Math.random() > 0.5 ? 6 : 5
+        });
+      }
+
+      // Main Animation Loop
+      let prevTs = performance.now();
+      let beatTriggeredInCycle = false;
+
+      function animate(ts) {
+        const dt = Math.min(0.05, (ts - prevTs) / 1000);
+        prevTs = ts;
+
+        const hr = Math.max(30, state.physio.hr);
+        const beatDuration = 60 / hr;
+        state.beatElapsed += dt;
+        if (state.beatElapsed >= beatDuration) {
+          state.beatElapsed -= beatDuration;
+          beatTriggeredInCycle = false;
+        }
+        const phase = state.beatElapsed / beatDuration;
+
+        const inoFactor = state.physio.contractility / 100;
+        if (phase >= 0.28 && !beatTriggeredInCycle) {
+          beatTriggeredInCycle = true;
+          playHeartbeatBeep(state.physio.contractility >= 135);
+        }
+
+        let squeeze = 0;
+        if (phase >= 0.28 && phase <= 0.52) {
+          const local = (phase - 0.28) / 0.24;
+          squeeze = Math.sin(local * Math.PI);
+        }
+
+        const scaleBoost = 0.09 + (inoFactor - 1) * 0.14;
+        const heartScale = 1 + squeeze * Math.max(0.03, Math.min(0.25, scaleBoost));
+        heartSvg.style.transform = 'scale(' + heartScale.toFixed(3) + ')';
+
+        heartLed.style.opacity = squeeze > 0.25 ? '1' : '0.35';
+        heartLed.style.transform = squeeze > 0.25 ? 'scale(1.25)' : 'scale(1)';
+
+        if (squeeze > 0.1) {
+          const ringScale = 0.95 + squeeze * (0.24 + (inoFactor - 1) * 0.18);
+          pulseRing.style.opacity = (squeeze * 0.6).toFixed(2);
+          pulseRing.style.transform = 'scale(' + ringScale.toFixed(3) + ')';
+        } else {
+          pulseRing.style.opacity = '0';
+        }
+
+        inotropySparks.setAttribute('opacity', state.physio.contractility >= 130 && squeeze > 0.4 ? '1' : '0');
+
+        state.smoothLumen += (state.physio.lumenPct - state.smoothLumen) * Math.min(1, dt * 6);
+        const lumenRatio = state.smoothLumen / 100;
+        const baseLumenR = 40;
+        const currentLumenR = Math.max(17, Math.min(58, baseLumenR * lumenRatio));
+        const endoR = currentLumenR + 4;
+        const wallThickness = 20 + (1 - lumenRatio) * 10;
+        const mediaR = Math.min(73, endoR + Math.max(10, wallThickness));
+        const advR = Math.min(82, mediaR + 8);
+
+        vLumen.setAttribute('r', currentLumenR.toFixed(1));
+        vEndo.setAttribute('r', endoR.toFixed(1));
+        vMedia.setAttribute('r', mediaR.toFixed(1));
+        vAdventitia.setAttribute('r', advR.toFixed(1));
+
+        const x1 = 90 - currentLumenR;
+        const x2 = 90 + currentLumenR;
+        lumenMeasureLine.setAttribute('x1', x1.toFixed(1));
+        lumenMeasureLine.setAttribute('x2', x2.toFixed(1));
+        lumenTickL.setAttribute('x', (x1 - 1).toFixed(1));
+        lumenTickR.setAttribute('x', (x2 - 2).toFixed(1));
+
+        const cellScale = Math.max(0.45, Math.min(1.28, lumenRatio * (1 + squeeze * 0.06)));
+        lumenCells.setAttribute('transform', 'translate(90 90) scale(' + cellScale.toFixed(3) + ') translate(-90 -90)');
+
+        const ecgAmp = Math.max(0.55, Math.min(1.25, 0.85 + (inoFactor - 1) * 0.45));
+        const sample = sampleEcg(phase, ecgAmp);
+        ecgPoints.shift();
+        ecgPoints.push(sample);
+
+        ecgCtx.fillStyle = '#070d14';
+        ecgCtx.fillRect(0, 0, ecgW, ecgH);
+
+        ecgCtx.strokeStyle = 'rgba(57, 255, 122, 0.10)';
+        ecgCtx.lineWidth = 1;
+        ecgCtx.beginPath();
+        for (let gx = 0; gx < ecgW; gx += 16) {
+          ecgCtx.moveTo(gx, 0);
+          ecgCtx.lineTo(gx, ecgH);
+        }
+        for (let gy = 0; gy < ecgH; gy += 16) {
+          ecgCtx.moveTo(0, gy);
+          ecgCtx.lineTo(ecgW, gy);
+        }
+        ecgCtx.stroke();
+
+        ecgCtx.strokeStyle = '#39ff7a';
+        ecgCtx.lineWidth = 2;
+        ecgCtx.beginPath();
+        const midY = ecgH * 0.64;
+        const scaleY = ecgH * 0.42;
+        for (let i = 0; i < ecgPoints.length; i++) {
+          const x = (i / (ecgPoints.length - 1)) * ecgW;
+          const y = midY - ecgPoints[i] * scaleY;
+          if (i === 0) ecgCtx.moveTo(x, y);
+          else ecgCtx.lineTo(x, y);
+        }
+        ecgCtx.stroke();
+
+        const lastY = midY - ecgPoints[ecgPoints.length - 1] * scaleY;
+        ecgCtx.fillStyle = '#ffffff';
+        ecgCtx.fillRect(ecgW - 4, lastY - 2, 4, 4);
+
+        flowCtx.fillStyle = '#070d14';
+        flowCtx.fillRect(0, 0, flowW, flowH);
+
+        const halfMax = flowH * 0.42;
+        const lumenHalfH = Math.max(7, Math.min(halfMax - 4, 16 * lumenRatio));
+        const wallH = Math.max(5, Math.min(14, 8 + (1 - lumenRatio) * 6));
+        const cy = flowH / 2;
+
+        flowCtx.fillStyle = '#b8445c';
+        flowCtx.fillRect(0, cy - lumenHalfH - wallH, flowW, wallH);
+        flowCtx.fillRect(0, cy + lumenHalfH, flowW, wallH);
+
+        flowCtx.fillStyle = '#ff8fa3';
+        flowCtx.fillRect(0, cy - lumenHalfH - 2, flowW, 2);
+        flowCtx.fillRect(0, cy + lumenHalfH, flowW, 2);
+
+        flowCtx.fillStyle = '#2d0812';
+        flowCtx.fillRect(0, cy - lumenHalfH, flowW, lumenHalfH * 2);
+
+        const flowSpeed = Math.max(0.08, (0.12 + (hr / 260) * 0.25 + squeeze * 0.14) * (0.7 + inoFactor * 0.3));
+        for (let i = 0; i < rbcParticles.length; i++) {
+          const p = rbcParticles[i];
+          p.x = (p.x + flowSpeed * dt) % 1.05;
+          const px = Math.floor(p.x * flowW) - 6;
+          const py = Math.floor(cy + p.yOffset * (lumenHalfH * 1.45) - p.size / 2);
+          flowCtx.fillStyle = i % 3 === 0 ? '#ff6b85' : '#ff3b5c';
+          flowCtx.fillRect(px, py, p.size + 2, p.size);
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // Event Listeners
+      modeCaseBtn.addEventListener('click', () => setMode('case'));
+      modeFreeBtn.addEventListener('click', () => setMode('free'));
+      nextCaseTopBtn.addEventListener('click', () => startNewCase());
+      nextCaseBtn.addEventListener('click', () => startNewCase());
+      retryCaseBtn.addEventListener('click', () => retryCurrentCase());
+      applyTreatmentBtn.addEventListener('click', () => applyTreatmentToCase());
+
+      doseSlider.addEventListener('input', () => {
+        state.dose = parseFloat(doseSlider.value);
+        if (state.mode === 'case') {
+          updateDoseReadoutOnly();
+          renderCaseInfoBox();
+        } else {
+          updateFreeModeSimulation();
+        }
+      });
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!state.drugId || state.drugId === 'basal') return;
+          const drug = getDrug(state.drugId);
+          const target = drug.presets[btn.dataset.preset];
+          state.dose = target;
+          doseSlider.value = target;
+          if (state.mode === 'case') {
+            updateDoseReadoutOnly();
+            renderCaseInfoBox();
+          } else {
+            updateFreeModeSimulation();
+          }
+        });
+      });
+
+      sfxBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        if (sfxLabel) sfxLabel.textContent = state.soundEnabled ? 'SFX: ON' : 'SFX: OFF';
+        sfxBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        sfxBtn.classList.toggle('active-sfx', state.soundEnabled);
+        if (state.soundEnabled) playHeartbeatBeep(false);
+      });
+
+      resetBtn.addEventListener('click', () => {
+        if (state.mode === 'case') {
+          state.score = 0;
+          state.streak = 0;
+          state.caseCount = 0;
+          state.caseDeck = [];
+          scoreChip.textContent = 'PTS: 0';
+          streakChip.textContent = 'RACHA: 0';
+          startNewCase();
+        } else {
+          selectDrug('basal');
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvases);
+
+      // Initialize: Start directly on a random Clinical Case
+      resizeCanvases();
+      setMode('case');
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
