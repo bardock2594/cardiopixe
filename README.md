@@ -4,8 +4,7 @@ Haz clic sobre el este enlace: [https://bardock2594.github.io/cardiopixe/](https
 
 
 2. Si quieres descargarlo para abrirlo sin internet
-   
-Compárteles el enlace del repositorio ([https://github.com/bardock2594/cardiopixe](https://github.com/bardock2594/cardiopixe)) con estas instrucciones:
+
 
 Hacer clic en el botón verde <> Code y elegir Download ZIP.
 Descomprimir la carpeta descargada.
